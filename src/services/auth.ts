@@ -1,19 +1,15 @@
 import { ref } from 'vue'
 
-import {
-  ApiError,
-  json,
-  request,
-} from './lehrway-api'
+import { ApiError, json, request } from './lehrway-api'
 
 export interface SessionUser {
   id: number
   username: string
   email: string
+  rolle: 'unbestaetigt' | 'user' | 'admin'
 }
 
-export const currentUser =
-  ref<SessionUser | null>(null)
+export const currentUser = ref<SessionUser | null>(null)
 
 export async function loadCurrentUser() {
   try {
@@ -23,10 +19,7 @@ export async function loadCurrentUser() {
 
     currentUser.value = result.user
   } catch (error) {
-    if (
-      !(error instanceof ApiError) ||
-      error.status !== 401
-    ) {
+    if (!(error instanceof ApiError) || error.status !== 401) {
       throw error
     }
 
@@ -36,10 +29,7 @@ export async function loadCurrentUser() {
   return currentUser.value
 }
 
-export async function login(
-  email: string,
-  password: string,
-) {
+export async function login(email: string, password: string) {
   const result = await request<{
     user: SessionUser
   }>(
@@ -56,10 +46,7 @@ export async function login(
 }
 
 export async function logout() {
-  await request(
-    '/logout',
-    json('POST'),
-  )
+  await request('/logout', json('POST'))
 
   currentUser.value = null
 
