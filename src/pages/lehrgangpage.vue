@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { request, json } from '../services/lehrway-api'
+import Navbar from '@/components/Navbar.vue'
 import Footer from '@/components/Footer.vue'
-import UserMenu from '@/components/UserMenu.vue'
 import CoursePlan from '@/components/CoursePlan.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
@@ -63,30 +63,23 @@ const editedCourseSemesters = ref(6)
 //const editedCourseField = ref('')
 // Nicht loeschen ^^^
 
-
 const createCourseError = ref('')
 const editCourseError = ref('')
 
 const busy = computed(() => loading.value || saving.value)
 
-const selectedCourse = computed(() =>
-  courses.value.find(
-    course => course.id === selectedCourseId.value,
-  ) ?? null,
+const selectedCourse = computed(
+  () => courses.value.find((course) => course.id === selectedCourseId.value) ?? null,
 )
 
 const filteredCourses = computed(() => {
   const search = searchQuery.value.trim().toLowerCase()
 
-  return courses.value.filter(
-    course => course.name.toLowerCase().includes(search),
-  )
+  return courses.value.filter((course) => course.name.toLowerCase().includes(search))
 })
 
 function getError(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : 'Ein unbekannter Fehler ist aufgetreten.'
+  return error instanceof Error ? error.message : 'Ein unbekannter Fehler ist aufgetreten.'
 }
 
 /*
@@ -101,8 +94,7 @@ function getErrors(error: twoex) {
 function toDBQuarter(quarter: number) {
   const lehrjahr = Math.floor((quarter - 1) / 4) + 1
   const quartal = ((quarter - 1) % 4) + 1
-  const semester =
-    (lehrjahr - 1) * 2 + Math.ceil(quartal / 2)
+  const semester = (lehrjahr - 1) * 2 + Math.ceil(quartal / 2)
 
   return { lehrjahr, semester, quartal }
 }
@@ -115,10 +107,8 @@ async function loadCourses() {
     const dbCourses = await request<DBLehrgang[]>('/lehrgaenge')
 
     const result = await Promise.all(
-      dbCourses.map(async course => {
-        const rows = await request<DBModul[]>(
-          `/lehrgaenge/${course.id}/module`,
-        )
+      dbCourses.map(async (course) => {
+        const rows = await request<DBModul[]>(`/lehrgaenge/${course.id}/module`)
 
         const modules = new Map<string, CourseModule>()
 
@@ -138,9 +128,7 @@ async function loadCourses() {
 
           module.fields.push({
             id: Number(row.id),
-            startQuarter:
-              (Number(row.lehrjahr) - 1) * 4 +
-              Number(row.quartal),
+            startQuarter: (Number(row.lehrjahr) - 1) * 4 + Number(row.quartal),
             quarterSpan: Number(row.quartal_span ?? 1),
             lessons: Number(row.lektionen ?? 0),
           })
@@ -159,9 +147,7 @@ async function loadCourses() {
 
     if (
       selectedCourseId.value !== null &&
-      !courses.value.some(
-        course => course.id === selectedCourseId.value,
-      )
+      !courses.value.some((course) => course.id === selectedCourseId.value)
     ) {
       selectedCourseId.value = null
     }
@@ -178,8 +164,7 @@ function selectCourse(id: number) {
   selectedCourseId.value = id
 
   editedCourseName.value = selectedCourse.value?.name ?? ''
-  editedCourseSemesters.value =
-    selectedCourse.value?.semesteranzahl ?? 6
+  editedCourseSemesters.value = selectedCourse.value?.semesteranzahl ?? 6
 
   editCourseError.value = ''
   planError.value = ''
@@ -192,17 +177,11 @@ async function createCourse() {
   createCourseError.value = ''
 
   if (!name || Array.from(name).length > 255) {
-    createCourseError.value =
-      'Bitte einen Lehrgangsnamen mit 1 bis 255 Zeichen eingeben.'
+    createCourseError.value = 'Bitte einen Lehrgangsnamen mit 1 bis 255 Zeichen eingeben.'
     return
   }
 
-  if (
-    courses.value.some(
-      course =>
-        course.name.trim().toLowerCase() === name.toLowerCase(),
-    )
-  ) {
+  if (courses.value.some((course) => course.name.trim().toLowerCase() === name.toLowerCase())) {
     createCourseError.value = 'Dieser Lehrgang existiert bereits.'
     return
   }
@@ -210,10 +189,13 @@ async function createCourse() {
   saving.value = true
 
   try {
-    await request('/lehrgaenge', json('POST', {
-      bezeichnung: name,
-      semesteranzahl: newCourseSemesters.value,
-    }))
+    await request(
+      '/lehrgaenge',
+      json('POST', {
+        bezeichnung: name,
+        semesteranzahl: newCourseSemesters.value,
+      }),
+    )
 
     newCourseName.value = ''
     newCourseSemesters.value = 6
@@ -243,16 +225,13 @@ async function renameCourse() {
   editCourseError.value = ''
 
   if (!name || Array.from(name).length > 255) {
-    editCourseError.value =
-      'Bitte einen Lehrgangsnamen mit 1 bis 255 Zeichen eingeben.'
+    editCourseError.value = 'Bitte einen Lehrgangsnamen mit 1 bis 255 Zeichen eingeben.'
     return
   }
 
   if (
     courses.value.some(
-      other =>
-        other.id !== course.id &&
-        other.name.trim().toLowerCase() === name.toLowerCase(),
+      (other) => other.id !== course.id && other.name.trim().toLowerCase() === name.toLowerCase(),
     )
   ) {
     editCourseError.value = 'Dieser Lehrgang existiert bereits.'
@@ -289,8 +268,7 @@ async function deleteCourse() {
 
   const confirmed = await confirmAction({
     title: 'Lehrgang löschen?',
-    message:
-      `Möchtest du den Lehrgang „${course.name}“ wirklich löschen?`,
+    message: `Möchtest du den Lehrgang „${course.name}“ wirklich löschen?`,
     confirmLabel: 'Lehrgang löschen',
     tone: 'danger',
   })
@@ -302,9 +280,7 @@ async function deleteCourse() {
   try {
     await request(`/lehrgaenge/${course.id}`, json('DELETE'))
 
-    courses.value = courses.value.filter(
-      entry => entry.id !== course.id,
-    )
+    courses.value = courses.value.filter((entry) => entry.id !== course.id)
 
     selectedCourseId.value = null
     editedCourseName.value = ''
@@ -317,9 +293,7 @@ async function deleteCourse() {
   }
 }
 
-async function savePlanChange(
-  operation: () => Promise<void>,
-) {
+async function savePlanChange(operation: () => Promise<void>) {
   if (busy.value) return
 
   saving.value = true
@@ -358,10 +332,7 @@ async function addModule(name: string) {
   })
 }
 
-async function renameModule(update: {
-  moduleId: number
-  name: string
-}) {
+async function renameModule(update: { moduleId: number; name: string }) {
   await savePlanChange(async () => {
     await request(
       `/lehrgang-module/${update.moduleId}/name`,
@@ -388,22 +359,15 @@ async function removeModule(module: CourseModule) {
 
   await savePlanChange(async () => {
     for (const field of [...module.fields]) {
-      await request(
-        `/lehrgang-module/${field.id}`,
-        json('DELETE'),
-      )
+      await request(`/lehrgang-module/${field.id}`, json('DELETE'))
 
-      module.fields = module.fields.filter(
-        entry => entry.id !== field.id,
-      )
+      module.fields = module.fields.filter((entry) => entry.id !== field.id)
     }
 
     const course = selectedCourse.value
 
     if (course) {
-      course.modules = course.modules.filter(
-        entry => entry.id !== module.id,
-      )
+      course.modules = course.modules.filter((entry) => entry.id !== module.id)
     }
   })
 }
@@ -418,8 +382,7 @@ async function addField(field: NewCourseField) {
       json('POST', {
         bezeichnung: field.moduleName,
         ...toDBQuarter(field.startQuarter),
-        quartal_span:
-          field.endQuarter - field.startQuarter + 1,
+        quartal_span: field.endQuarter - field.startQuarter + 1,
         lektionen: 0,
       }),
     )
@@ -441,9 +404,7 @@ async function saveField(update: CourseFieldUpdate) {
 
     if (course) {
       for (const module of course.modules) {
-        const field = module.fields.find(
-          entry => entry.id === update.fieldId,
-        )
+        const field = module.fields.find((entry) => entry.id === update.fieldId)
 
         if (field) {
           field.startQuarter = Number(result.startQuarter)
@@ -460,8 +421,7 @@ async function removeField(fieldId: number) {
 
   const confirmed = await confirmAction({
     title: 'Quartalsfeld löschen?',
-    message:
-      'Möchtest du dieses Quartalsfeld mit seinen Lektionen wirklich löschen?',
+    message: 'Möchtest du dieses Quartalsfeld mit seinen Lektionen wirklich löschen?',
     confirmLabel: 'Feld löschen',
     tone: 'danger',
   })
@@ -469,23 +429,16 @@ async function removeField(fieldId: number) {
   if (!confirmed) return
 
   await savePlanChange(async () => {
-    await request(
-      `/lehrgang-module/${fieldId}`,
-      json('DELETE'),
-    )
+    await request(`/lehrgang-module/${fieldId}`, json('DELETE'))
 
     const course = selectedCourse.value
 
     if (course) {
       for (const module of course.modules) {
-        module.fields = module.fields.filter(
-          field => field.id !== fieldId,
-        )
+        module.fields = module.fields.filter((field) => field.id !== fieldId)
       }
 
-      course.modules = course.modules.filter(
-        module => module.fields.length > 0,
-      )
+      course.modules = course.modules.filter((module) => module.fields.length > 0)
     }
   })
 }
@@ -503,9 +456,7 @@ async function moveField(move: CourseFieldMove) {
 
     if (course) {
       for (const module of course.modules) {
-        const field = module.fields.find(
-          entry => entry.id === move.fieldId,
-        )
+        const field = module.fields.find((entry) => entry.id === move.fieldId)
 
         if (field) {
           field.startQuarter = Number(result.startQuarter)
@@ -521,32 +472,7 @@ onMounted(loadCourses)
 
 <template>
   <div class="page-shell page-course">
-    <header class="site-header">
-      <div class="header-inner">
-        <router-link to="/home" class="brand">
-          Lehr<span>way</span>
-        </router-link>
-
-        <nav
-          class="site-nav"
-          aria-label="Hauptnavigation"
-        >
-          <RouterLink to="/home" class="nav-link">
-            Wochenplan
-          </RouterLink>
-
-          <RouterLink to="/lehrgang" class="nav-link">
-            Lehrgänge
-          </RouterLink>
-
-          <RouterLink to="/logs" class="nav-link">
-            Logs
-          </RouterLink>
-        </nav>
-
-        <UserMenu />
-      </div>
-    </header>
+    <Navbar />
 
     <div class="page-intro">
       <h1>Lehrgänge verwalten</h1>
@@ -554,15 +480,9 @@ onMounted(loadCourses)
     </div>
 
     <main class="page-main">
-      <p v-if="loading" class="status-message" role="status">
-        Lehrgänge werden geladen...
-      </p>
+      <p v-if="loading" class="status-message" role="status">Lehrgänge werden geladen...</p>
 
-      <p
-        v-if="apiError"
-        class="status-message error"
-        role="alert"
-      >
+      <p v-if="apiError" class="status-message error" role="alert">
         {{ apiError }}
       </p>
 
@@ -578,11 +498,7 @@ onMounted(loadCourses)
           + Lehrgang erstellen
         </button>
 
-        <form
-          v-if="showCreateCourse"
-          class="form-stack"
-          @submit.prevent="createCourse"
-        >
+        <form v-if="showCreateCourse" class="form-stack" @submit.prevent="createCourse">
           <input
             v-model="newCourseName"
             type="text"
@@ -590,42 +506,22 @@ onMounted(loadCourses)
             maxlength="255"
             :disabled="busy"
             required
-          >
+          />
 
           <label for="semesteranzahl">Anzahl Semester</label>
 
-          <select
-            id="semesteranzahl"
-            v-model.number="newCourseSemesters"
-            :disabled="busy"
-          >
+          <select id="semesteranzahl" v-model.number="newCourseSemesters" :disabled="busy">
             <option :value="2">2 Semester</option>
             <option :value="4">4 Semester</option>
             <option :value="6">6 Semester</option>
             <option :value="8">8 Semester</option>
           </select>
 
-          <button
-            type="submit"
-            class="primary-button"
-            :disabled="busy"
-          >
-            Erstellen
-          </button>
+          <button type="submit" class="primary-button" :disabled="busy">Erstellen</button>
 
-          <button
-            type="button"
-            :disabled="busy"
-            @click="cancelCreateCourse"
-          >
-            Abbrechen
-          </button>
+          <button type="button" :disabled="busy" @click="cancelCreateCourse">Abbrechen</button>
 
-          <p
-            v-if="createCourseError"
-            class="error"
-            role="alert"
-          >
+          <p v-if="createCourseError" class="error" role="alert">
             {{ createCourseError }}
           </p>
         </form>
@@ -636,13 +532,10 @@ onMounted(loadCourses)
           class="search-input"
           placeholder="Lehrgänge suchen"
           aria-label="Lehrgänge suchen"
-        >
+        />
 
         <ul class="item-list">
-          <li
-            v-for="course in filteredCourses"
-            :key="course.id"
-          >
+          <li v-for="course in filteredCourses" :key="course.id">
             <button
               type="button"
               class="list-button"
@@ -657,9 +550,7 @@ onMounted(loadCourses)
           </li>
         </ul>
 
-        <p v-if="!loading && filteredCourses.length === 0">
-          Keine Lehrgänge gefunden.
-        </p>
+        <p v-if="!loading && filteredCourses.length === 0">Keine Lehrgänge gefunden.</p>
       </aside>
 
       <section class="panel">
@@ -668,10 +559,7 @@ onMounted(loadCourses)
         <template v-if="selectedCourse">
           <h3>{{ selectedCourse.name }}</h3>
 
-          <form
-            class="form-stack"
-            @submit.prevent="renameCourse"
-          >
+          <form class="form-stack" @submit.prevent="renameCourse">
             <label for="course-name">Lehrgangsname</label>
 
             <input
@@ -681,11 +569,9 @@ onMounted(loadCourses)
               maxlength="255"
               :disabled="busy"
               required
-            >
+            />
 
-            <label for="edit-course-semesters">
-              Anzahl Semester
-            </label>
+            <label for="edit-course-semesters"> Anzahl Semester </label>
 
             <select
               id="edit-course-semesters"
@@ -698,24 +584,16 @@ onMounted(loadCourses)
               <option :value="8">8 Semester · 4 Schuljahre</option>
             </select>
 
-            <button
-              type="submit"
-              class="primary-button"
-              :disabled="busy"
-            >
+            <button type="submit" class="primary-button" :disabled="busy">
               Änderungen speichern
             </button>
 
-            <p
-              v-if="editCourseError"
-              class="error"
-              role="alert"
-            >
+            <p v-if="editCourseError" class="error" role="alert">
               {{ editCourseError }}
             </p>
           </form>
 
-          <hr>
+          <hr />
 
           <CoursePlan
             :key="selectedCourse.id"
@@ -732,14 +610,9 @@ onMounted(loadCourses)
             @move-field="moveField"
           />
 
-          <hr>
+          <hr />
 
-          <button
-            type="button"
-            class="danger-button"
-            :disabled="busy"
-            @click="deleteCourse"
-          >
+          <button type="button" class="danger-button" :disabled="busy" @click="deleteCourse">
             Lehrgang löschen
           </button>
         </template>
