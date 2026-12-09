@@ -114,13 +114,7 @@ function addRule() {
           required
         >
 
-        <button
-          type="submit"
-          class="primary-button"
-          :disabled="busy"
-        >
-          Namen speichern
-        </button>
+        <button type="submit" class="primary-button" :disabled="busy">Namen speichern</button>
 
         <p v-if="error" class="error-message" role="alert">
           {{ error }}
