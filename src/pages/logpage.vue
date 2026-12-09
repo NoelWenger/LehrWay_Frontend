@@ -1,13 +1,8 @@
 <script setup lang="ts">
-import {
-  computed,
-  onMounted,
-  reactive,
-  ref,
-} from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import Navbar from '@/components/Navbar.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import Footer from '@/components/Footer.vue'
-import UserMenu from '@/components/UserMenu.vue'
 import { request } from '@/services/lehrway-api'
 
 interface Entry {
@@ -66,9 +61,8 @@ function normalized(filters: Filters): Filters {
   }
 }
 
-const filtersChanged = computed(() =>
-  JSON.stringify(normalized(draft)) !==
-  JSON.stringify(applied.value),
+const filtersChanged = computed(
+  () => JSON.stringify(normalized(draft)) !== JSON.stringify(applied.value),
 )
 
 const names: Record<string, string> = {
@@ -89,16 +83,12 @@ const names: Record<string, string> = {
   anzahl_raeume: 'Räume',
 }
 
-function details(
-  rows: Record<string, unknown>[],
-) {
+function details(rows: Record<string, unknown>[]) {
   return rows
-    .map(row =>
+    .map((row) =>
       Object.entries(row)
         .filter(([key]) => names[key])
-        .map(([key, value]) =>
-          names[key] + ': ' + (value ?? '–'),
-        )
+        .map(([key, value]) => names[key] + ': ' + (value ?? '–'))
         .join(' · '),
     )
     .join('\n')
@@ -115,26 +105,16 @@ function date(value: string | null) {
 
 // Die Auswahl gilt in der lokalen Zeitzone des Browsers.
 // Beim Enddatum wird der gesamte gewählte Tag eingeschlossen.
-function dayBoundary(
-  value: string,
-  followingDay = false,
-) {
+function dayBoundary(value: string, followingDay = false) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new Error(
-      'Bitte ein gültiges Datum auswählen.',
-    )
+    throw new Error('Bitte ein gültiges Datum auswählen.')
   }
 
-  const [year, month, day] =
-    value.split('-').map(Number)
+  const [year, month, day] = value.split('-').map(Number)
 
   const result = new Date(0)
 
-  result.setFullYear(
-    year!,
-    month! - 1,
-    day!,
-  )
+  result.setFullYear(year!, month! - 1, day!)
 
   result.setHours(0, 0, 0, 0)
 
@@ -143,9 +123,7 @@ function dayBoundary(
     result.getMonth() !== month! - 1 ||
     result.getDate() !== day
   ) {
-    throw new Error(
-      'Bitte ein gültiges Datum auswählen.',
-    )
+    throw new Error('Bitte ein gültiges Datum auswählen.')
   }
 
   if (followingDay) {
@@ -155,18 +133,9 @@ function dayBoundary(
   return result.toISOString()
 }
 
-function queryFor(
-  filters: Filters,
-  next: string | null,
-) {
-  if (
-    filters.from &&
-    filters.to &&
-    filters.from > filters.to
-  ) {
-    throw new Error(
-      'Das Enddatum darf nicht vor dem Startdatum liegen.',
-    )
+function queryFor(filters: Filters, next: string | null) {
+  if (filters.from && filters.to && filters.from > filters.to) {
+    throw new Error('Das Enddatum darf nicht vor dem Startdatum liegen.')
   }
 
   const query = new URLSearchParams()
@@ -184,26 +153,18 @@ function queryFor(
   }
 
   if (filters.from) {
-    query.set(
-      'from',
-      dayBoundary(filters.from),
-    )
+    query.set('from', dayBoundary(filters.from))
   }
 
   if (filters.to) {
-    query.set(
-      'until',
-      dayBoundary(filters.to, true),
-    )
+    query.set('until', dayBoundary(filters.to, true))
   }
 
   if (next) {
     query.set('before', next)
   }
 
-  return query.size
-    ? '?' + query.toString()
-    : ''
+  return query.size ? '?' + query.toString() : ''
 }
 
 async function loadUsers() {
@@ -220,23 +181,16 @@ async function loadUsers() {
     usernames.value = result.usernames
   } catch (cause) {
     optionsError.value =
-      cause instanceof Error
-        ? cause.message
-        : 'Benutzerliste konnte nicht geladen werden.'
+      cause instanceof Error ? cause.message : 'Benutzerliste konnte nicht geladen werden.'
   } finally {
     optionsLoading.value = false
   }
 }
 
-async function load(
-  filters: Filters,
-  more = false,
-) {
+async function load(filters: Filters, more = false) {
   if (loading.value) return
 
-  const next = more
-    ? cursor.value
-    : null
+  const next = more ? cursor.value : null
 
   if (more && !next) return
 
@@ -248,10 +202,7 @@ async function load(
   try {
     query = queryFor(selection, next)
   } catch (cause) {
-    error.value =
-      cause instanceof Error
-        ? cause.message
-        : 'Bitte die Filter prüfen.'
+    error.value = cause instanceof Error ? cause.message : 'Bitte die Filter prüfen.'
 
     return
   }
@@ -259,21 +210,15 @@ async function load(
   loading.value = true
 
   try {
-    const result = await request<Page>(
-      '/logs' + query,
-    )
+    const result = await request<Page>('/logs' + query)
 
-    entries.value = more
-      ? [...entries.value, ...result.entries]
-      : result.entries
+    entries.value = more ? [...entries.value, ...result.entries] : result.entries
 
     cursor.value = result.nextCursor
     applied.value = selection
   } catch (cause) {
     error.value =
-      cause instanceof Error
-        ? cause.message
-        : 'Der Verlauf konnte nicht geladen werden.'
+      cause instanceof Error ? cause.message : 'Der Verlauf konnte nicht geladen werden.'
   } finally {
     loading.value = false
   }
@@ -292,10 +237,7 @@ async function resetFilters() {
 }
 
 async function refresh() {
-  await Promise.all([
-    load(applied.value),
-    loadUsers(),
-  ])
+  await Promise.all([load(applied.value), loadUsers()])
 }
 
 onMounted(() => refresh())
@@ -303,40 +245,12 @@ onMounted(() => refresh())
 
 <template>
   <div class="page-shell page-logs">
-    <header class="site-header">
-      <div class="header-inner">
-        <RouterLink to="/home" class="brand">
-          Lehr<span>way</span>
-        </RouterLink>
-
-        <nav
-          class="site-nav"
-          aria-label="Hauptnavigation"
-        >
-          <RouterLink to="/home" class="nav-link">
-            Wochenplan
-          </RouterLink>
-
-          <RouterLink to="/lehrgang" class="nav-link">
-            Lehrgänge
-          </RouterLink>
-
-          <RouterLink to="/logs" class="nav-link">
-            Logs
-          </RouterLink>
-        </nav>
-
-        <UserMenu />
-      </div>
-    </header>
+    <Navbar />
 
     <div class="page-intro">
       <h1>Änderungsverlauf</h1>
 
-      <p>
-        Die letzten Änderungen aller Benutzer
-        an der gemeinsamen Planung.
-      </p>
+      <p>Die letzten Änderungen aller Benutzer an der gemeinsamen Planung.</p>
     </div>
 
     <main class="log-main">
@@ -344,19 +258,10 @@ onMounted(() => refresh())
         <div class="log-heading">
           <h2>Letzte Änderungen</h2>
 
-          <button
-            type="button"
-            :disabled="loading"
-            @click="refresh()"
-          >
-            Aktualisieren
-          </button>
+          <button type="button" :disabled="loading" @click="refresh()">Aktualisieren</button>
         </div>
 
-        <form
-          class="log-filters"
-          @submit.prevent="applyFilters"
-        >
+        <form class="log-filters" @submit.prevent="applyFilters">
           <div class="filter-field">
             <label for="log-search">Suche</label>
 
@@ -367,7 +272,7 @@ onMounted(() => refresh())
               maxlength="120"
               placeholder="Zum Beispiel D24a oder IMS"
               :disabled="loading"
-            >
+            />
           </div>
 
           <div class="filter-field">
@@ -379,26 +284,19 @@ onMounted(() => refresh())
               placeholder="Alle Benutzer"
               :disabled="loading || optionsLoading"
               :options="[
-    { value: '', label: 'Alle Benutzer' },
-    ...usernames.map(username => ({
-      value: username,
-      label: username,
-    })),
-  ]"
+                { value: '', label: 'Alle Benutzer' },
+                ...usernames.map((username) => ({
+                  value: username,
+                  label: username,
+                })),
+              ]"
             />
-
           </div>
 
           <div class="filter-field">
-            <label for="log-action">
-              Änderungsart
-            </label>
+            <label for="log-action"> Änderungsart </label>
 
-            <select
-              id="log-action"
-              v-model="draft.action"
-              :disabled="loading"
-            >
+            <select id="log-action" v-model="draft.action" :disabled="loading">
               <option value="">Alle Änderungen</option>
               <option value="hinzugefügt">Hinzugefügt</option>
               <option value="geändert">Geändert</option>
@@ -409,121 +307,58 @@ onMounted(() => refresh())
           <div class="filter-field">
             <label for="log-from">Von</label>
 
-            <input
-              id="log-from"
-              v-model="draft.from"
-              type="date"
-              :disabled="loading"
-            >
+            <input id="log-from" v-model="draft.from" type="date" :disabled="loading" />
           </div>
 
           <div class="filter-field">
-            <label for="log-to">
-              Bis einschließlich
-            </label>
+            <label for="log-to"> Bis einschließlich </label>
 
-            <input
-              id="log-to"
-              v-model="draft.to"
-              type="date"
-              :disabled="loading"
-            >
+            <input id="log-to" v-model="draft.to" type="date" :disabled="loading" />
           </div>
 
           <div class="filter-actions">
-            <button
-              type="submit"
-              class="primary-button"
-              :disabled="loading"
-            >
+            <button type="submit" class="primary-button" :disabled="loading">
               Filter anwenden
             </button>
 
-            <button
-              type="button"
-              :disabled="loading"
-              @click="resetFilters"
-            >
-              Zurücksetzen
-            </button>
+            <button type="button" :disabled="loading" @click="resetFilters">Zurücksetzen</button>
           </div>
         </form>
 
-        <p
-          v-if="optionsError"
-          class="error-message"
-          role="alert"
-        >
+        <p v-if="optionsError" class="error-message" role="alert">
           {{ optionsError }}
 
-          <button
-            type="button"
-            :disabled="optionsLoading"
-            @click="loadUsers"
-          >
+          <button type="button" :disabled="optionsLoading" @click="loadUsers">
             Erneut versuchen
           </button>
         </p>
 
-        <p
-          v-if="filtersChanged"
-          class="filter-note"
-          role="status"
-        >
-          Filter geändert. Klicke auf „Filter anwenden“,
-          um die Auswahl zu übernehmen.
-          Die Liste zeigt noch die zuletzt geladene Auswahl.
+        <p v-if="filtersChanged" class="filter-note" role="status">
+          Filter geändert. Klicke auf „Filter anwenden“, um die Auswahl zu übernehmen. Die Liste
+          zeigt noch die zuletzt geladene Auswahl.
         </p>
 
-        <p
-          v-if="error"
-          class="error-message"
-          role="alert"
-        >
+        <p v-if="error" class="error-message" role="alert">
           {{ error }}
         </p>
 
-        <p v-if="loading" role="status">
-          Änderungen werden geladen …
-        </p>
+        <p v-if="loading" role="status">Änderungen werden geladen …</p>
 
-        <p
-          v-if="
-            !loading &&
-            !error &&
-            !entries.length
-          "
-        >
+        <p v-if="!loading && !error && !entries.length">
           Keine Einträge für diese Auswahl gefunden.
         </p>
 
-        <p
-          v-if="!loading && entries.length"
-          class="filter-note"
-          role="status"
-        >
+        <p v-if="!loading && entries.length" class="filter-note" role="status">
           {{ entries.length }}
-          {{
-            entries.length === 1
-              ? 'Eintrag geladen'
-              : 'Einträge geladen'
-          }}
+          {{ entries.length === 1 ? 'Eintrag geladen' : 'Einträge geladen' }}
         </p>
 
         <ol class="log-list">
-          <li
-            v-for="entry in entries"
-            :key="entry.id"
-            class="log-entry"
-          >
+          <li v-for="entry in entries" :key="entry.id" class="log-entry">
             <div class="log-meta">
               <strong>{{ entry.username }}</strong>
 
-              <time
-                :datetime="
-                  entry.createdAt || undefined
-                "
-              >
+              <time :datetime="entry.createdAt || undefined">
                 {{ date(entry.createdAt) }}
               </time>
             </div>
@@ -532,32 +367,21 @@ onMounted(() => refresh())
               {{ entry.description }}
             </p>
 
-            <details
-              v-if="
-                entry.before.length ||
-                entry.after.length
-              "
-            >
+            <details v-if="entry.before.length || entry.after.length">
               <summary>Änderung ansehen</summary>
 
               <div class="log-comparison">
                 <div>
                   <h3>Vorher</h3>
                   <p>
-                    {{
-                      details(entry.before) ||
-                      'Nicht vorhanden'
-                    }}
+                    {{ details(entry.before) || 'Nicht vorhanden' }}
                   </p>
                 </div>
 
                 <div>
                   <h3>Nachher</h3>
                   <p>
-                    {{
-                      details(entry.after) ||
-                      'Nicht vorhanden'
-                    }}
+                    {{ details(entry.after) || 'Nicht vorhanden' }}
                   </p>
                 </div>
               </div>
@@ -565,12 +389,7 @@ onMounted(() => refresh())
           </li>
         </ol>
 
-        <button
-          v-if="cursor"
-          type="button"
-          :disabled="loading"
-          @click="load(applied, true)"
-        >
+        <button v-if="cursor" type="button" :disabled="loading" @click="load(applied, true)">
           Weitere Änderungen laden
         </button>
       </section>
@@ -603,8 +422,7 @@ onMounted(() => refresh())
 
 .log-filters {
   display: grid;
-  grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin: 24px 0 18px;
   padding: 20px;
@@ -694,8 +512,7 @@ onMounted(() => refresh())
 
 .log-comparison {
   display: grid;
-  grid-template-columns:
-    repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-top: 14px;
 }
@@ -721,8 +538,7 @@ onMounted(() => refresh())
 
 @media (max-width: 800px) {
   .log-filters {
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
