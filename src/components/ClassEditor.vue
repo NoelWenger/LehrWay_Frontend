@@ -188,7 +188,9 @@ function addRule() {
       </button>
     </template>
 
-    <p v-else>Wähle eine Klasse aus.</p>
+    <p v-else>Wähle eine Klasse aus.</p> 
   </section>
 </template>
+
+
 
