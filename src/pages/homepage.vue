@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { request, json } from '../services/lehrway-api'
+import Navbar from '@/components/Navbar.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import Footer from '@/components/Footer.vue'
-import UserMenu from '@/components/UserMenu.vue'
 import WeeklySchedule from '@/components/WeeklySchedule.vue'
 import ClassEditor from '@/components/ClassEditor.vue'
 import ClassEditorDrawer from '@/components/ClassEditorDrawer.vue'
@@ -84,42 +84,30 @@ const schoolYear = computed(() => {
   return `${y}/${String(y + 1).slice(-2)}`
 })
 
-const busy = computed(() =>
-  loading.value ||
-  saving.value ||
-  labelSaving.value ||
-  labelsLoading.value,
+const busy = computed(
+  () => loading.value || saving.value || labelSaving.value || labelsLoading.value,
 )
 
-const selectedClass = computed(() =>
-  classes.value.find(
-    klasse => klasse.id === selectedClassId.value,
-  ) ?? null,
+const selectedClass = computed(
+  () => classes.value.find((klasse) => klasse.id === selectedClassId.value) ?? null,
 )
 
 const selectedLabels = computed(() =>
-  labels.value.filter(
-    label => label.klasse_id === selectedClassId.value,
-  ),
+  labels.value.filter((label) => label.klasse_id === selectedClassId.value),
 )
 
 const filteredClasses = computed(() => {
   const search = searchQuery.value.trim().toLowerCase()
 
-  return classes.value.filter(
-    klasse => klasse.name.toLowerCase().includes(search),
-  )
+  return classes.value.filter((klasse) => klasse.name.toLowerCase().includes(search))
 })
 
 function getError(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : 'Ein unbekannter Fehler ist aufgetreten.'
+  return error instanceof Error ? error.message : 'Ein unbekannter Fehler ist aufgetreten.'
 }
 
 function normalizeColor(value: unknown) {
-  return typeof value === 'string' &&
-  /^#[0-9a-fA-F]{6}$/.test(value)
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
     ? value.toLowerCase()
     : '#0d6efd'
 }
@@ -143,14 +131,10 @@ async function fetchLabels(): Promise<boolean> {
   labelLoadError.value = ''
 
   try {
-    const rows = await request<ClassLabel[]>(
-      '/klasse-labels',
-    )
+    const rows = await request<ClassLabel[]>('/klasse-labels')
 
     if (!Array.isArray(rows)) {
-      throw new Error(
-        'Die API hat keine Label-Liste zurückgegeben.',
-      )
+      throw new Error('Die API hat keine Label-Liste zurückgegeben.')
     }
 
     const result = new Map<string, ClassLabel>()
@@ -166,9 +150,7 @@ async function fetchLabels(): Promise<boolean> {
         labelId <= 0 ||
         typeof row.name !== 'string'
       ) {
-        throw new Error(
-          'Die API hat ungültige Label-Daten zurückgegeben.',
-        )
+        throw new Error('Die API hat ungültige Label-Daten zurückgegeben.')
       }
 
       result.set(`${classId}:${labelId}`, {
@@ -211,53 +193,43 @@ async function loadData() {
 
     const yearParam = `?year=${currentStartYear.value}`
 
-    const [
-      dbClasses,
-      dbRooms,
-      dbRules,
-      assignments,
-      dbCourses,
-    ] = await Promise.all([
+    const [dbClasses, dbRooms, dbRules, assignments, dbCourses] = await Promise.all([
       request<DBClass[]>(`/klassen${yearParam}`),
       request<DBRoom[]>(`/ressourcen${yearParam}`),
       request<DBRule[]>(`/regeln${yearParam}`),
       request<DBAssignment[]>(`/klasse-ressourcen${yearParam}`),
-      request<DBLehrgang[]>('/lehrgaenge'), // Lehrgänge sind jahresunabhängig, bleibt ohne Parameter
+      request<DBLehrgang[]>('/lehrgaenge'),
     ])
 
-    courses.value = dbCourses.map(course => ({
+    courses.value = dbCourses.map((course) => ({
       id: Number(course.id),
       bezeichnung: course.bezeichnung,
     }))
 
-    rooms.value = dbRooms.map(room => ({
+    rooms.value = dbRooms.map((room) => ({
       id: Number(room.id),
       day: room.wochentag,
       capacity: Number(room.anzahl_raeume),
     }))
 
-    classes.value = dbClasses.map(klasse => ({
+    classes.value = dbClasses.map((klasse) => ({
       id: Number(klasse.id),
       name: klasse.bezeichnung,
 
-      lehrgang_id:
-        klasse.lehrgang_id == null
-          ? null
-          : Number(klasse.lehrgang_id),
+      lehrgang_id: klasse.lehrgang_id == null ? null : Number(klasse.lehrgang_id),
 
       schoolDays: dbRooms
-        .filter(room =>
-          assignments.some(assignment =>
-            Number(assignment.klasse_id) ===
-            Number(klasse.id) &&
-            Number(assignment.ressourcen_id) ===
-            Number(room.id),
+        .filter((room) =>
+          assignments.some(
+            (assignment) =>
+              Number(assignment.klasse_id) === Number(klasse.id) &&
+              Number(assignment.ressourcen_id) === Number(room.id),
           ),
         )
-        .map(room => room.wochentag),
+        .map((room) => room.wochentag),
     }))
 
-    rules.value = dbRules.map(rule => ({
+    rules.value = dbRules.map((rule) => ({
       id: Number(rule.id),
       classAId: Number(rule.klasse_a_id),
       classBId: Number(rule.klasse_b_id),
@@ -265,9 +237,7 @@ async function loadData() {
 
     if (
       selectedClassId.value !== null &&
-      !classes.value.some(
-        klasse => klasse.id === selectedClassId.value,
-      )
+      !classes.value.some((klasse) => klasse.id === selectedClassId.value)
     ) {
       selectedClassId.value = null
       showClassEditor.value = false
@@ -278,9 +248,7 @@ async function loadData() {
     apiError.value = getError(error)
   } finally {
     try {
-      const labelsLoaded = labelRequest
-        ? await labelRequest
-        : false
+      const labelsLoaded = labelRequest ? await labelRequest : false
 
       if (planLoaded && labelsLoaded) {
         lastLoadedAt.value = Date.now()
@@ -297,10 +265,7 @@ async function refreshData() {
   await loadData()
 }
 
-async function saveChange(
-  operation: () => Promise<void>,
-  setError: (message: string) => void,
-) {
+async function saveChange(operation: () => Promise<void>, setError: (message: string) => void) {
   if (busy.value) return
 
   saving.value = true
@@ -343,8 +308,7 @@ async function createClass() {
   classError.value = ''
 
   if (!name || Array.from(name).length > 50) {
-    classError.value =
-      'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
+    classError.value = 'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
     return
   }
 
@@ -355,20 +319,26 @@ async function createClass() {
     return
   }
 
-  await saveChange(async () => {
-    await request('/klassen', json('POST', {
-      bezeichnung: name,
-      lehrgang_id: courseId,
-      anzahl_schultage_woche: 0,
-      year: currentStartYear.value,
-    }))
+  await saveChange(
+    async () => {
+      await request(
+        '/klassen',
+        json('POST', {
+          bezeichnung: name,
+          lehrgang_id: courseId,
+          anzahl_schultage_woche: 0,
+          year: currentStartYear.value,
+        }),
+      )
 
-    newClassName.value = ''
-    selectedCourseId.value = null
-    showCreateClass.value = false
-  }, message => {
-    classError.value = message
-  })
+      newClassName.value = ''
+      selectedCourseId.value = null
+      showCreateClass.value = false
+    },
+    (message) => {
+      classError.value = message
+    },
+  )
 }
 
 function cancelCreateClass() {
@@ -388,23 +358,25 @@ async function renameClass(value: string) {
   editError.value = ''
 
   if (!name || Array.from(name).length > 50) {
-    editError.value =
-      'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
+    editError.value = 'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
     return
   }
 
-  await saveChange(async () => {
-    await request(
-      `/klassen/${klasse.id}`,
-      json('PUT', {
-        bezeichnung: name,
-      }),
-    )
+  await saveChange(
+    async () => {
+      await request(
+        `/klassen/${klasse.id}`,
+        json('PUT', {
+          bezeichnung: name,
+        }),
+      )
 
-    klasse.name = name
-  }, message => {
-    editError.value = message
-  })
+      klasse.name = name
+    },
+    (message) => {
+      editError.value = message
+    },
+  )
 }
 
 async function deleteClass() {
@@ -422,97 +394,80 @@ async function deleteClass() {
 
   if (!confirmed) return
 
-  await saveChange(async () => {
-    await request(
-      `/klassen/${klasse.id}`,
-      json('DELETE'),
-    )
+  await saveChange(
+    async () => {
+      await request(`/klassen/${klasse.id}`, json('DELETE'))
 
-    classes.value = classes.value.filter(
-      entry => entry.id !== klasse.id,
-    )
+      classes.value = classes.value.filter((entry) => entry.id !== klasse.id)
 
-    labels.value = labels.value.filter(
-      label => label.klasse_id !== klasse.id,
-    )
+      labels.value = labels.value.filter((label) => label.klasse_id !== klasse.id)
 
-    selectedClassId.value = null
-    showClassEditor.value = false
-  }, message => {
-    editError.value = message
-    apiError.value = message
-  })
+      selectedClassId.value = null
+      showClassEditor.value = false
+    },
+    (message) => {
+      editError.value = message
+      apiError.value = message
+    },
+  )
 }
 
 // --------------------------------------------------
 // Schultage und Räume
 // --------------------------------------------------
 
-async function toggleSchoolDay(
-  classId: number,
-  day: Weekday,
-) {
-  const klasse = classes.value.find(
-    entry => entry.id === classId,
-  )
+async function toggleSchoolDay(classId: number, day: Weekday) {
+  const klasse = classes.value.find((entry) => entry.id === classId)
 
-  const room = rooms.value.find(
-    entry => entry.day === day,
-  )
+  const room = rooms.value.find((entry) => entry.day === day)
 
   if (!klasse || busy.value) return
 
   if (!room) {
-    apiError.value =
-      `Keine Ressource für ${day} gefunden.`
+    apiError.value = `Keine Ressource für ${day} gefunden.`
     return
   }
 
   const assigned = klasse.schoolDays.includes(day)
 
-  await saveChange(async () => {
-    if (assigned) {
-      await request(
-        `/klasse-ressourcen/${classId}/${room.id}`,
-        json('DELETE'),
-      )
-    } else {
-      await request(
-        '/klasse-ressourcen',
-        json('POST', {
-          klasse_id: classId,
-          ressourcen_id: room.id,
-        }),
-      )
-    }
-  }, message => {
-    apiError.value = message
-  })
+  await saveChange(
+    async () => {
+      if (assigned) {
+        await request(`/klasse-ressourcen/${classId}/${room.id}`, json('DELETE'))
+      } else {
+        await request(
+          '/klasse-ressourcen',
+          json('POST', {
+            klasse_id: classId,
+            ressourcen_id: room.id,
+          }),
+        )
+      }
+    },
+    (message) => {
+      apiError.value = message
+    },
+  )
 }
 
-async function changeCapacity(
-  day: Weekday,
-  amount: number,
-) {
-  const room = rooms.value.find(
-    entry => entry.day === day,
-  )
+async function changeCapacity(day: Weekday, amount: number) {
+  const room = rooms.value.find((entry) => entry.day === day)
 
   if (!room || busy.value) return
 
-  await saveChange(async () => {
-    await request(
-      `/ressourcen/${room.id}`,
-      json('PUT', {
-        anzahl_raeume: Math.max(
-          0,
-          room.capacity + amount,
-        ),
-      }),
-    )
-  }, message => {
-    apiError.value = message
-  })
+  await saveChange(
+    async () => {
+      await request(
+        `/ressourcen/${room.id}`,
+        json('PUT', {
+          anzahl_raeume: Math.max(0, room.capacity + amount),
+        }),
+      )
+    },
+    (message) => {
+      apiError.value = message
+    },
+  )
 }
 
 // --------------------------------------------------
@@ -523,27 +478,33 @@ async function addRule(otherId: number) {
   const klasse = selectedClass.value
   if (!klasse || busy.value) return
 
-  await saveChange(async () => {
-    await request('/regeln', json('POST', {
-      klasse_a_id: klasse.id,
-      klasse_b_id: otherId,
-    }))
-  }, message => {
-    editError.value = message
-    apiError.value = message
-  })
+  await saveChange(
+    async () => {
+      await request(
+        '/regeln',
+        json('POST', {
+          klasse_a_id: klasse.id,
+          klasse_b_id: otherId,
+        }),
+      )
+    },
+    (message) => {
+      editError.value = message
+      apiError.value = message
+    },
+  )
 }
 
 async function removeRule(ruleId: number) {
-  await saveChange(async () => {
-    await request(
-      `/regeln/${ruleId}`,
-      json('DELETE'),
-    )
-  }, message => {
-    editError.value = message
-    apiError.value = message
-  })
+  await saveChange(
+    async () => {
+      await request(`/regeln/${ruleId}`, json('DELETE'))
+    },
+    (message) => {
+      editError.value = message
+      apiError.value = message
+    },
+  )
 }
 
 // --------------------------------------------------
@@ -559,17 +520,13 @@ function onLabelSaved(assignment: ClassLabel) {
   }
 
   labels.value = labels.value.filter(
-    label =>
-      label.klasse_id !== assignment.klasse_id ||
-      label.label_id !== assignment.label_id,
+    (label) => label.klasse_id !== assignment.klasse_id || label.label_id !== assignment.label_id,
   )
 
   labels.value.push(assignment)
 }
 
-function onLabelColorChanged(
-  change: LabelColorChange,
-) {
+function onLabelColorChanged(change: LabelColorChange) {
   for (const label of labels.value) {
     if (label.label_id === change.label_id) {
       label.farbe = normalizeColor(change.farbe)
@@ -579,9 +536,7 @@ function onLabelColorChanged(
 
 function onLabelRemoved(removal: LabelRemoval) {
   labels.value = labels.value.filter(
-    label =>
-      label.klasse_id !== removal.klasse_id ||
-      label.label_id !== removal.label_id,
+    (label) => label.klasse_id !== removal.klasse_id || label.label_id !== removal.label_id,
   )
 }
 
@@ -594,6 +549,7 @@ async function changeSchoolYear(direction: number) {
   currentStartYear.value = nextYear
   await loadData()
 }
+
 async function copyPreviousYear() {
   if (busy.value || classes.value.length > 0) return
 
@@ -602,75 +558,40 @@ async function copyPreviousYear() {
   const confirmed = await confirmAction({
     title: 'Klassen aus dem Vorjahr übernehmen?',
     context: schoolYear.value,
-    message: 'Die Klassen, Module, Labels, Schultage und Konfliktregeln des direkten Vorjahrs werden übernommen.',
+    message:
+      'Die Klassen, Module, Labels, Schultage und Konfliktregeln des direkten Vorjahrs werden übernommen.',
     confirmLabel: 'Übernehmen',
     cancelLabel: 'Abbrechen',
   })
 
   if (!confirmed || busy.value || currentStartYear.value !== year) return
 
-  await saveChange(async () => {
-    await request(
-      '/schuljahre/aus-vorjahr-kopieren',
-      json('POST', { year }),
-    )
-  }, message => {
-    apiError.value = message
-  })
+  await saveChange(
+    async () => {
+      await request('/schuljahre/aus-vorjahr-kopieren', json('POST', { year }))
+    },
+    (message) => {
+      apiError.value = message
+    },
+  )
 }
+
 onMounted(loadData)
 </script>
 
 <template>
   <div class="page-shell page-home">
-    <header class="site-header">
-      <div class="header-inner">
-        <router-link to="/home" class="brand">
-          Lehr<span>way</span>
-        </router-link>
-
-        <nav
-          class="site-nav"
-          aria-label="Hauptnavigation"
-        >
-          <RouterLink to="/home" class="nav-link">
-            Wochenplan
-          </RouterLink>
-
-          <RouterLink to="/lehrgang" class="nav-link">
-            Lehrgänge
-          </RouterLink>
-
-          <RouterLink to="/logs" class="nav-link">
-            Logs
-          </RouterLink>
-        </nav>
-
-        <UserMenu />
-      </div>
-    </header>
+    <Navbar />
 
     <div class="page-intro">
       <h1>Wochenübersicht</h1>
-      <p>
-        Plane Klassen, Schultage und verfügbare Räume.
-      </p>
+      <p>Plane Klassen, Schultage und verfügbare Räume.</p>
     </div>
 
     <main class="page-main">
-      <p
-        v-if="loading"
-        class="status-message"
-        role="status"
-      >
-        Daten werden geladen...
-      </p>
+      <p v-if="loading" class="status-message" role="status">Daten werden geladen...</p>
 
-      <p
-        v-if="apiError"
-        class="status-message error"
-        role="alert"
-      >
+      <p v-if="apiError" class="status-message error" role="alert">
         {{ apiError }}
       </p>
 
@@ -686,11 +607,7 @@ onMounted(loadData)
           + Klasse erstellen
         </button>
 
-        <form
-          v-if="showCreateClass"
-          class="form-stack"
-          @submit.prevent="createClass"
-        >
+        <form v-if="showCreateClass" class="form-stack" @submit.prevent="createClass">
           <input
             v-model="newClassName"
             type="text"
@@ -698,40 +615,26 @@ onMounted(loadData)
             maxlength="50"
             :disabled="busy"
             required
-          >
+          />
 
           <SearchableSelect
             id="new-class-course"
             v-model="selectedCourseId"
             placeholder="Lehrgang auswählen"
             :disabled="busy"
-            :options="courses.map(course => ({
-    value: course.id,
-    label: course.bezeichnung,
-  }))"
+            :options="
+              courses.map((course) => ({
+                value: course.id,
+                label: course.bezeichnung,
+              }))
+            "
           />
 
-          <button
-            type="submit"
-            class="primary-button"
-            :disabled="busy"
-          >
-            Erstellen
-          </button>
+          <button type="submit" class="primary-button" :disabled="busy">Erstellen</button>
 
-          <button
-            type="button"
-            :disabled="busy"
-            @click="cancelCreateClass"
-          >
-            Abbrechen
-          </button>
+          <button type="button" :disabled="busy" @click="cancelCreateClass">Abbrechen</button>
 
-          <p
-            v-if="classError"
-            class="error"
-            role="alert"
-          >
+          <p v-if="classError" class="error" role="alert">
             {{ classError }}
           </p>
         </form>
@@ -742,19 +645,15 @@ onMounted(loadData)
           class="search-input"
           placeholder="Klassen suchen"
           aria-label="Klassen suchen"
-        >
+        />
 
         <ul class="item-list">
-          <li
-            v-for="klasse in filteredClasses"
-            :key="klasse.id"
-          >
+          <li v-for="klasse in filteredClasses" :key="klasse.id">
             <button
               type="button"
               class="list-button"
               :class="{
-                selected:
-                  selectedClassId === klasse.id,
+                selected: selectedClassId === klasse.id,
               }"
               :disabled="busy"
               @click="selectClass(klasse.id)"
@@ -764,14 +663,8 @@ onMounted(loadData)
           </li>
         </ul>
 
-        <p
-          v-if="
-            !loading &&
-            filteredClasses.length === 0
-          "
-        >
-          Keine Klassen gefunden.
-        </p>
+        <p v-if="!loading && filteredClasses.length === 0">Keine Klassen gefunden.</p>
+
         <button
           v-if="!loading && !apiError && lastLoadedAt !== null && classes.length === 0"
           type="button"
@@ -804,10 +697,7 @@ onMounted(loadData)
     </main>
 
     <ClassEditorDrawer
-      :open="
-        showClassEditor &&
-        selectedClass !== null
-      "
+      :open="showClassEditor && selectedClass !== null"
       :busy="busy"
       @close="closeClassEditor"
     >
