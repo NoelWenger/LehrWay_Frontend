@@ -16,19 +16,19 @@ const showRegistrationSuccess = ref(
   route.query.registered === '1',
 )
 
-const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:3000/api'
-).replace(/\/$/, '')
 
+const API_URL = '/api'
+//const API_URL = '/api'*/*const API_URL = '/api'
 const handleLogin = async () => {
   if (submitting.value) return
+
 
   errorMessage.value = ''
   showRegistrationSuccess.value = false
   submitting.value = true
 
   try {
+
     const response = await fetch(`${API_URL}/login`, {
       method: 'POST',
       credentials: 'include',
@@ -70,7 +70,7 @@ const handleLogin = async () => {
     <header class="site-header">
       <div class="header-inner">
         <h1 class="brand">
-          Lehr<span>way - v16.12.2026</span>
+          Lehr<span>way - 2626</span>
         </h1>
       </div>
     </header>
