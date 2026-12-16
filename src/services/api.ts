@@ -20,8 +20,10 @@ async function apiRequest<T>(
 ): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      'X-Lehrway-Request': '1',
       ...options.headers
     }
   })
