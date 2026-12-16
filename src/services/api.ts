@@ -137,12 +137,20 @@ export function getLehrgangModule(lehrgangId: number) {
 
 // REGISTRIERUNG – bereits im Backend vorhanden
 
-export function register(email: string, password: string) {
+export function register(
+  username: string,
+  email: string,
+  password: string
+) {
   return apiRequest<{ success: boolean; message: string }>(
     '/register',
     {
       method: 'POST',
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({
+        username,
+        email,
+        password
+      })
     }
   )
 }
