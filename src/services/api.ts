@@ -1,5 +1,18 @@
 
-const API_URL = 'http://localhost:3000/api'
+const API_URL = '/api'
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 async function apiRequest<T>(
   endpoint: string,
@@ -7,8 +20,10 @@ async function apiRequest<T>(
 ): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      'X-Lehrway-Request': '1',
       ...options.headers
     }
   })
@@ -122,12 +137,20 @@ export function getLehrgangModule(lehrgangId: number) {
 
 // REGISTRIERUNG – bereits im Backend vorhanden
 
-export function register(email: string, password: string) {
+export function register(
+  username: string,
+  email: string,
+  password: string
+) {
   return apiRequest<{ success: boolean; message: string }>(
     '/register',
     {
       method: 'POST',
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({
+        username,
+        email,
+        password
+      })
     }
   )
 }
@@ -145,5 +168,27 @@ export function switchYear() {
     }
   )
 }*/
+
+
+/*
+
+export function register(
+    username: string,
+    email: string,
+    password: string
+) {
+    return apiRequest<{ success: boolean; message: string }>(
+        '/register',
+        {
+            method: 'POST',
+            body: JSON.stringify({
+                username,
+                email,
+                password
+            })
+        }
+    )
+}
+ */
 
 

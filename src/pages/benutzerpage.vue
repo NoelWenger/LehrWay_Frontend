@@ -13,7 +13,7 @@ interface Benutzer {
   zuletzt_aktiv: string | null
 }
 
-const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/+$/, '')
+const apiBase = '/api'
 
 const users = ref<Benutzer[]>([])
 const currentRole = ref<Rolle | null>(null)
