@@ -70,7 +70,7 @@ const handleLogin = async () => {
     <header class="site-header">
       <div class="header-inner">
         <h1 class="brand">
-          Lehr<span>way - 2626</span>
+          Lehr<span>way</span>
         </h1>
       </div>
     </header>
