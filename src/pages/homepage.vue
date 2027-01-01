@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { request, json } from '../services/lehrway-api'
+
 import Navbar from '@/components/Navbar.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import Footer from '@/components/Footer.vue'
@@ -9,6 +10,7 @@ import ClassEditor from '@/components/ClassEditor.vue'
 import ClassEditorDrawer from '@/components/ClassEditorDrawer.vue'
 
 import { confirmAction } from '@/composables/useConfirm'
+import { currentUser } from '@/services/auth'
 
 import type {
   ClassLabel,
@@ -68,6 +70,7 @@ const labelSaving = ref(false)
 const labelsLoading = ref(false)
 const labelsReady = ref(false)
 
+const yearMessage = ref('')
 const apiError = ref('')
 const classError = ref('')
 const editError = ref('')
@@ -80,34 +83,49 @@ const selectedCourseId = ref<number | null>(null)
 const currentStartYear = ref(2026)
 
 const schoolYear = computed(() => {
-  const y = currentStartYear.value
-  return `${y}/${String(y + 1).slice(-2)}`
+  const year = currentStartYear.value
+
+  return `${year}/${String(year + 1).slice(-2)}`
 })
 
 const busy = computed(
-  () => loading.value || saving.value || labelSaving.value || labelsLoading.value,
+  () =>
+    loading.value ||
+    saving.value ||
+    labelSaving.value ||
+    labelsLoading.value,
 )
 
 const selectedClass = computed(
-  () => classes.value.find((klasse) => klasse.id === selectedClassId.value) ?? null,
+  () =>
+    classes.value.find(
+      klasse => klasse.id === selectedClassId.value,
+    ) ?? null,
 )
 
 const selectedLabels = computed(() =>
-  labels.value.filter((label) => label.klasse_id === selectedClassId.value),
+  labels.value.filter(
+    label => label.klasse_id === selectedClassId.value,
+  ),
 )
 
 const filteredClasses = computed(() => {
   const search = searchQuery.value.trim().toLowerCase()
 
-  return classes.value.filter((klasse) => klasse.name.toLowerCase().includes(search))
+  return classes.value.filter(
+    klasse => klasse.name.toLowerCase().includes(search),
+  )
 })
 
 function getError(error: unknown) {
-  return error instanceof Error ? error.message : 'Ein unbekannter Fehler ist aufgetreten.'
+  return error instanceof Error
+    ? error.message
+    : 'Ein unbekannter Fehler ist aufgetreten.'
 }
 
 function normalizeColor(value: unknown) {
-  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+  return typeof value === 'string' &&
+  /^#[0-9a-fA-F]{6}$/.test(value)
     ? value.toLowerCase()
     : '#0d6efd'
 }
@@ -134,7 +152,9 @@ async function fetchLabels(): Promise<boolean> {
     const rows = await request<ClassLabel[]>('/klasse-labels')
 
     if (!Array.isArray(rows)) {
-      throw new Error('Die API hat keine Label-Liste zurückgegeben.')
+      throw new Error(
+        'Die API hat keine Label-Liste zurückgegeben.',
+      )
     }
 
     const result = new Map<string, ClassLabel>()
@@ -150,7 +170,9 @@ async function fetchLabels(): Promise<boolean> {
         labelId <= 0 ||
         typeof row.name !== 'string'
       ) {
-        throw new Error('Die API hat ungültige Label-Daten zurückgegeben.')
+        throw new Error(
+          'Die API hat ungültige Label-Daten zurückgegeben.',
+        )
       }
 
       result.set(`${classId}:${labelId}`, {
@@ -193,43 +215,56 @@ async function loadData() {
 
     const yearParam = `?year=${currentStartYear.value}`
 
-    const [dbClasses, dbRooms, dbRules, assignments, dbCourses] = await Promise.all([
+    const [
+      dbClasses,
+      dbRooms,
+      dbRules,
+      assignments,
+      dbCourses,
+    ] = await Promise.all([
       request<DBClass[]>(`/klassen${yearParam}`),
       request<DBRoom[]>(`/ressourcen${yearParam}`),
       request<DBRule[]>(`/regeln${yearParam}`),
-      request<DBAssignment[]>(`/klasse-ressourcen${yearParam}`),
+      request<DBAssignment[]>(
+        `/klasse-ressourcen${yearParam}`,
+      ),
       request<DBLehrgang[]>('/lehrgaenge'),
     ])
 
-    courses.value = dbCourses.map((course) => ({
+    courses.value = dbCourses.map(course => ({
       id: Number(course.id),
       bezeichnung: course.bezeichnung,
     }))
 
-    rooms.value = dbRooms.map((room) => ({
+    rooms.value = dbRooms.map(room => ({
       id: Number(room.id),
       day: room.wochentag,
       capacity: Number(room.anzahl_raeume),
     }))
 
-    classes.value = dbClasses.map((klasse) => ({
+    classes.value = dbClasses.map(klasse => ({
       id: Number(klasse.id),
       name: klasse.bezeichnung,
 
-      lehrgang_id: klasse.lehrgang_id == null ? null : Number(klasse.lehrgang_id),
+      lehrgang_id:
+        klasse.lehrgang_id == null
+          ? null
+          : Number(klasse.lehrgang_id),
 
       schoolDays: dbRooms
-        .filter((room) =>
+        .filter(room =>
           assignments.some(
-            (assignment) =>
-              Number(assignment.klasse_id) === Number(klasse.id) &&
-              Number(assignment.ressourcen_id) === Number(room.id),
+            assignment =>
+              Number(assignment.klasse_id) ===
+              Number(klasse.id) &&
+              Number(assignment.ressourcen_id) ===
+              Number(room.id),
           ),
         )
-        .map((room) => room.wochentag),
+        .map(room => room.wochentag),
     }))
 
-    rules.value = dbRules.map((rule) => ({
+    rules.value = dbRules.map(rule => ({
       id: Number(rule.id),
       classAId: Number(rule.klasse_a_id),
       classBId: Number(rule.klasse_b_id),
@@ -237,7 +272,9 @@ async function loadData() {
 
     if (
       selectedClassId.value !== null &&
-      !classes.value.some((klasse) => klasse.id === selectedClassId.value)
+      !classes.value.some(
+        klasse => klasse.id === selectedClassId.value,
+      )
     ) {
       selectedClassId.value = null
       showClassEditor.value = false
@@ -248,7 +285,9 @@ async function loadData() {
     apiError.value = getError(error)
   } finally {
     try {
-      const labelsLoaded = labelRequest ? await labelRequest : false
+      const labelsLoaded = labelRequest
+        ? await labelRequest
+        : false
 
       if (planLoaded && labelsLoaded) {
         lastLoadedAt.value = Date.now()
@@ -265,7 +304,10 @@ async function refreshData() {
   await loadData()
 }
 
-async function saveChange(operation: () => Promise<void>, setError: (message: string) => void) {
+async function saveChange(
+  operation: () => Promise<void>,
+  setError: (message: string) => void,
+) {
   if (busy.value) return
 
   saving.value = true
@@ -282,7 +324,7 @@ async function saveChange(operation: () => Promise<void>, setError: (message: st
 }
 
 // --------------------------------------------------
-// Klasse auswählen und Sidebar öffnen
+// Klassenbearbeitung öffnen und schließen
 // --------------------------------------------------
 
 function selectClass(id: number) {
@@ -308,7 +350,8 @@ async function createClass() {
   classError.value = ''
 
   if (!name || Array.from(name).length > 50) {
-    classError.value = 'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
+    classError.value =
+      'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
     return
   }
 
@@ -335,7 +378,7 @@ async function createClass() {
       selectedCourseId.value = null
       showCreateClass.value = false
     },
-    (message) => {
+    message => {
       classError.value = message
     },
   )
@@ -352,13 +395,15 @@ function cancelCreateClass() {
 
 async function renameClass(value: string) {
   const klasse = selectedClass.value
+
   if (!klasse || busy.value) return
 
   const name = value.trim()
   editError.value = ''
 
   if (!name || Array.from(name).length > 50) {
-    editError.value = 'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
+    editError.value =
+      'Bitte einen Klassennamen mit 1 bis 50 Zeichen eingeben.'
     return
   }
 
@@ -373,7 +418,7 @@ async function renameClass(value: string) {
 
       klasse.name = name
     },
-    (message) => {
+    message => {
       editError.value = message
     },
   )
@@ -381,6 +426,7 @@ async function renameClass(value: string) {
 
 async function deleteClass() {
   const klasse = selectedClass.value
+
   if (!klasse || busy.value) return
 
   const confirmed = await confirmAction({
@@ -396,16 +442,23 @@ async function deleteClass() {
 
   await saveChange(
     async () => {
-      await request(`/klassen/${klasse.id}`, json('DELETE'))
+      await request(
+        `/klassen/${klasse.id}`,
+        json('DELETE'),
+      )
 
-      classes.value = classes.value.filter((entry) => entry.id !== klasse.id)
+      classes.value = classes.value.filter(
+        entry => entry.id !== klasse.id,
+      )
 
-      labels.value = labels.value.filter((label) => label.klasse_id !== klasse.id)
+      labels.value = labels.value.filter(
+        label => label.klasse_id !== klasse.id,
+      )
 
       selectedClassId.value = null
       showClassEditor.value = false
     },
-    (message) => {
+    message => {
       editError.value = message
       apiError.value = message
     },
@@ -416,10 +469,17 @@ async function deleteClass() {
 // Schultage und Räume
 // --------------------------------------------------
 
-async function toggleSchoolDay(classId: number, day: Weekday) {
-  const klasse = classes.value.find((entry) => entry.id === classId)
+async function toggleSchoolDay(
+  classId: number,
+  day: Weekday,
+) {
+  const klasse = classes.value.find(
+    entry => entry.id === classId,
+  )
 
-  const room = rooms.value.find((entry) => entry.day === day)
+  const room = rooms.value.find(
+    entry => entry.day === day,
+  )
 
   if (!klasse || busy.value) return
 
@@ -433,7 +493,10 @@ async function toggleSchoolDay(classId: number, day: Weekday) {
   await saveChange(
     async () => {
       if (assigned) {
-        await request(`/klasse-ressourcen/${classId}/${room.id}`, json('DELETE'))
+        await request(
+          `/klasse-ressourcen/${classId}/${room.id}`,
+          json('DELETE'),
+        )
       } else {
         await request(
           '/klasse-ressourcen',
@@ -444,14 +507,19 @@ async function toggleSchoolDay(classId: number, day: Weekday) {
         )
       }
     },
-    (message) => {
+    message => {
       apiError.value = message
     },
   )
 }
 
-async function changeCapacity(day: Weekday, amount: number) {
-  const room = rooms.value.find((entry) => entry.day === day)
+async function changeCapacity(
+  day: Weekday,
+  amount: number,
+) {
+  const room = rooms.value.find(
+    entry => entry.day === day,
+  )
 
   if (!room || busy.value) return
 
@@ -460,11 +528,14 @@ async function changeCapacity(day: Weekday, amount: number) {
       await request(
         `/ressourcen/${room.id}`,
         json('PUT', {
-          anzahl_raeume: Math.max(0, room.capacity + amount),
+          anzahl_raeume: Math.max(
+            0,
+            room.capacity + amount,
+          ),
         }),
       )
     },
-    (message) => {
+    message => {
       apiError.value = message
     },
   )
@@ -476,6 +547,7 @@ async function changeCapacity(day: Weekday, amount: number) {
 
 async function addRule(otherId: number) {
   const klasse = selectedClass.value
+
   if (!klasse || busy.value) return
 
   await saveChange(
@@ -488,7 +560,7 @@ async function addRule(otherId: number) {
         }),
       )
     },
-    (message) => {
+    message => {
       editError.value = message
       apiError.value = message
     },
@@ -498,9 +570,12 @@ async function addRule(otherId: number) {
 async function removeRule(ruleId: number) {
   await saveChange(
     async () => {
-      await request(`/regeln/${ruleId}`, json('DELETE'))
+      await request(
+        `/regeln/${ruleId}`,
+        json('DELETE'),
+      )
     },
-    (message) => {
+    message => {
       editError.value = message
       apiError.value = message
     },
@@ -508,7 +583,7 @@ async function removeRule(ruleId: number) {
 }
 
 // --------------------------------------------------
-// Änderungen aus der Label-Komponente übernehmen
+// Labeländerungen übernehmen
 // --------------------------------------------------
 
 function onLabelSaved(assignment: ClassLabel) {
@@ -520,7 +595,9 @@ function onLabelSaved(assignment: ClassLabel) {
   }
 
   labels.value = labels.value.filter(
-    (label) => label.klasse_id !== assignment.klasse_id || label.label_id !== assignment.label_id,
+    label =>
+      label.klasse_id !== assignment.klasse_id ||
+      label.label_id !== assignment.label_id,
   )
 
   labels.value.push(assignment)
@@ -536,22 +613,33 @@ function onLabelColorChanged(change: LabelColorChange) {
 
 function onLabelRemoved(removal: LabelRemoval) {
   labels.value = labels.value.filter(
-    (label) => label.klasse_id !== removal.klasse_id || label.label_id !== removal.label_id,
+    label =>
+      label.klasse_id !== removal.klasse_id ||
+      label.label_id !== removal.label_id,
   )
 }
+
+// --------------------------------------------------
+// Schuljahr wechseln und kopieren
+// --------------------------------------------------
 
 async function changeSchoolYear(direction: number) {
   if (busy.value) return
 
   const nextYear = currentStartYear.value + direction
+
   if (nextYear < 2000 || nextYear > 2036) return
 
+  yearMessage.value = ''
   currentStartYear.value = nextYear
+
   await loadData()
 }
 
 async function copyPreviousYear() {
   if (busy.value || classes.value.length > 0) return
+
+  yearMessage.value = ''
 
   const year = currentStartYear.value
 
@@ -559,21 +647,94 @@ async function copyPreviousYear() {
     title: 'Klassen aus dem Vorjahr übernehmen?',
     context: schoolYear.value,
     message:
-      'Die Klassen, Module, Labels, Schultage und Konfliktregeln des direkten Vorjahrs werden übernommen.',
+      'Die Klassen, Module, Labels, Schultage und Konfliktregeln ' +
+      'des direkten Vorjahrs werden übernommen.',
     confirmLabel: 'Übernehmen',
     cancelLabel: 'Abbrechen',
   })
 
-  if (!confirmed || busy.value || currentStartYear.value !== year) return
+  if (
+    !confirmed ||
+    busy.value ||
+    currentStartYear.value !== year
+  ) {
+    return
+  }
 
   await saveChange(
     async () => {
-      await request('/schuljahre/aus-vorjahr-kopieren', json('POST', { year }))
+      await request(
+        '/schuljahre/aus-vorjahr-kopieren',
+        json('POST', { year }),
+      )
     },
-    (message) => {
+    message => {
       apiError.value = message
     },
   )
+}
+
+// --------------------------------------------------
+// Schuljahr zurücksetzen
+// --------------------------------------------------
+
+async function resetSchoolYear() {
+  if (
+    busy.value ||
+    currentStartYear.value < 2027 ||
+    classes.value.length === 0
+  ) {
+    return
+  }
+
+  const year = currentStartYear.value
+  const expectedUserId = currentUser.value?.id
+  const yearLabel = schoolYear.value
+
+  saving.value = true
+  apiError.value = ''
+  yearMessage.value = ''
+
+  try {
+    const confirmed = await confirmAction({
+      title: 'Schuljahr zurücksetzen?',
+      context: yearLabel,
+      message:
+        'Alle Klassen dieses Schuljahrs werden mit ihren Modulen, ' +
+        'Labelzuordnungen, Schultagen und Konfliktregeln gelöscht – ' +
+        'auch nachträglich hinzugefügte Klassen. ' +
+        'Raumkapazitäten und bestehende Logs bleiben erhalten. ' +
+        'Danach kannst du den aktuellen Stand des direkten ' +
+        'Vorjahrs erneut übernehmen.',
+      confirmLabel: 'Schuljahr zurücksetzen',
+      tone: 'danger',
+    })
+
+    if (!confirmed) return
+
+    await request(
+      '/schuljahre/zuruecksetzen',
+      json('POST', {
+        year,
+        expectedUserId,
+      }),
+    )
+
+    selectedClassId.value = null
+    showClassEditor.value = false
+    showCreateClass.value = false
+    newClassName.value = ''
+    selectedCourseId.value = null
+    searchQuery.value = ''
+
+    await loadData()
+
+    yearMessage.value = `Schuljahr ${yearLabel} zurückgesetzt.`
+  } catch (error) {
+    apiError.value = getError(error)
+  } finally {
+    saving.value = false
+  }
 }
 
 onMounted(loadData)
@@ -589,9 +750,19 @@ onMounted(loadData)
     </div>
 
     <main class="page-main">
-      <p v-if="loading" class="status-message" role="status">Daten werden geladen...</p>
+      <p
+        v-if="loading"
+        class="status-message"
+        role="status"
+      >
+        Daten werden geladen...
+      </p>
 
-      <p v-if="apiError" class="status-message error" role="alert">
+      <p
+        v-if="apiError"
+        class="status-message error"
+        role="alert"
+      >
         {{ apiError }}
       </p>
 
@@ -607,7 +778,11 @@ onMounted(loadData)
           + Klasse erstellen
         </button>
 
-        <form v-if="showCreateClass" class="form-stack" @submit.prevent="createClass">
+        <form
+          v-if="showCreateClass"
+          class="form-stack"
+          @submit.prevent="createClass"
+        >
           <input
             v-model="newClassName"
             type="text"
@@ -615,26 +790,40 @@ onMounted(loadData)
             maxlength="50"
             :disabled="busy"
             required
-          />
+          >
 
           <SearchableSelect
             id="new-class-course"
             v-model="selectedCourseId"
             placeholder="Lehrgang auswählen"
             :disabled="busy"
-            :options="
-              courses.map((course) => ({
-                value: course.id,
-                label: course.bezeichnung,
-              }))
-            "
+            :options="courses.map(course => ({
+              value: course.id,
+              label: course.bezeichnung,
+            }))"
           />
 
-          <button type="submit" class="primary-button" :disabled="busy">Erstellen</button>
+          <button
+            type="submit"
+            class="primary-button"
+            :disabled="busy"
+          >
+            Erstellen
+          </button>
 
-          <button type="button" :disabled="busy" @click="cancelCreateClass">Abbrechen</button>
+          <button
+            type="button"
+            :disabled="busy"
+            @click="cancelCreateClass"
+          >
+            Abbrechen
+          </button>
 
-          <p v-if="classError" class="error" role="alert">
+          <p
+            v-if="classError"
+            class="error"
+            role="alert"
+          >
             {{ classError }}
           </p>
         </form>
@@ -645,10 +834,13 @@ onMounted(loadData)
           class="search-input"
           placeholder="Klassen suchen"
           aria-label="Klassen suchen"
-        />
+        >
 
         <ul class="item-list">
-          <li v-for="klasse in filteredClasses" :key="klasse.id">
+          <li
+            v-for="klasse in filteredClasses"
+            :key="klasse.id"
+          >
             <button
               type="button"
               class="list-button"
@@ -663,17 +855,73 @@ onMounted(loadData)
           </li>
         </ul>
 
-        <p v-if="!loading && filteredClasses.length === 0">Keine Klassen gefunden.</p>
-
-        <button
-          v-if="!loading && !apiError && lastLoadedAt !== null && classes.length === 0"
-          type="button"
-          class="primary-button"
-          :disabled="busy"
-          @click="copyPreviousYear"
+        <p
+          v-if="
+            !loading &&
+            classes.length > 0 &&
+            filteredClasses.length === 0
+          "
         >
-          Klassen aus dem Vorjahr übernehmen
-        </button>
+          Keine Klassen gefunden.
+        </p>
+
+        <section
+          v-if="
+            !loading &&
+            !apiError &&
+            lastLoadedAt !== null &&
+            (
+              currentStartYear >= 2027 ||
+              classes.length === 0
+            )
+          "
+          class="year-controls"
+          aria-labelledby="year-controls-title"
+        >
+          <h3 id="year-controls-title">
+            Schuljahr {{ schoolYear }}
+          </h3>
+
+          <p
+            v-if="yearMessage"
+            class="year-controls-success"
+            role="status"
+          >
+            <span aria-hidden="true">✓</span>
+            <span>{{ yearMessage }}</span>
+          </p>
+
+          <p class="year-controls-note">
+            {{
+              classes.length === 0
+                ? 'Noch keine Klassen vorhanden. Du kannst den Stand des Vorjahrs übernehmen.'
+                : 'Setzt die Klassenplanung dieses Schuljahrs zurück. Die Raumkapazitäten bleiben erhalten.'
+            }}
+          </p>
+
+          <button
+            v-if="classes.length === 0"
+            type="button"
+            class="year-controls-button"
+            :disabled="busy"
+            @click="copyPreviousYear"
+          >
+            Vorjahr übernehmen
+          </button>
+
+          <button
+            v-if="
+              currentStartYear >= 2027 &&
+              classes.length > 0
+            "
+            type="button"
+            class="year-controls-button year-controls-reset"
+            :disabled="busy"
+            @click="resetSchoolYear"
+          >
+            Schuljahr zurücksetzen
+          </button>
+        </section>
       </aside>
 
       <WeeklySchedule
@@ -688,11 +936,11 @@ onMounted(loadData)
         :loading="loading"
         :last-loaded-at="lastLoadedAt"
         :refresh-error="apiError || labelLoadError"
+        :can-go-next-year="currentStartYear < 2036"
         @refresh="refreshData"
         @toggle-day="toggleSchoolDay"
         @change-capacity="changeCapacity"
         @change-year="changeSchoolYear"
-        :can-go-next-year="currentStartYear < 2036"
       />
     </main>
 

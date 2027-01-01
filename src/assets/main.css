@@ -2104,3 +2104,90 @@ body:has(.class-drawer[open]) {
   color: #a13232;
   font-weight: 600;
 }
+/* ==========================================================
+   Schuljahr-Aktionen in der Klassenleiste
+   ========================================================== */
+
+.page-home .year-controls {
+  display: grid;
+  gap: 12px;
+
+  margin-top: 22px;
+  padding: 16px;
+
+  border: 1px solid var(--lw-line);
+  border-radius: 12px;
+  background: var(--lw-surface-soft);
+}
+
+.page-home .year-controls h3 {
+  margin: 0;
+  color: var(--lw-text);
+
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.page-home .year-controls .year-controls-note {
+  margin: 0;
+  color: var(--lw-muted);
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.page-home .year-controls .year-controls-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  margin: 0;
+  padding: 10px 12px;
+
+  border-radius: 8px;
+  background: var(--lw-accent-soft);
+  color: var(--lw-accent);
+
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.page-home .year-controls .year-controls-success > span:first-child {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.page-home .year-controls .year-controls-button {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px 12px;
+
+  border: 1px solid #c9d8ce;
+  border-radius: 8px;
+  background: var(--lw-surface);
+  color: var(--lw-accent);
+  box-shadow: none;
+
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.page-home .year-controls .year-controls-button:hover:not(:disabled) {
+  border-color: #9fb9a8;
+  background: var(--lw-accent-soft);
+}
+
+.page-home .year-controls .year-controls-reset {
+  border-color: #e8ceca;
+  color: var(--lw-danger);
+}
+
+.page-home .year-controls .year-controls-reset:hover:not(:disabled) {
+  border-color: #d6aaa5;
+  background: var(--lw-danger-soft);
+}
