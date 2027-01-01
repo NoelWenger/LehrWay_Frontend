@@ -3,6 +3,7 @@ import {
   computed,
   onMounted,
   ref,
+  watch,
 } from 'vue'
 
 import { currentUser } from '@/services/auth'
@@ -28,6 +29,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   deleted: []
+  renamed: []
   'busy-change': [busy: boolean]
 }>()
 
@@ -35,6 +37,7 @@ const pageUserId = currentUser.value?.id
 
 const labels = ref<Label[]>([])
 const selectedId = ref<number | null>(null)
+const editedName = ref('')
 
 const loading = ref(false)
 const saving = ref(false)
@@ -47,6 +50,30 @@ const selectedLabel = computed(() =>
     label => label.id === selectedId.value,
   ),
 )
+
+const blocked = computed(
+  () =>
+    props.disabled ||
+    saving.value ||
+    loading.value,
+)
+
+watch(
+  () => [
+    selectedLabel.value?.id,
+    selectedLabel.value?.name,
+  ],
+  () => {
+    editedName.value = selectedLabel.value?.name ?? ''
+  },
+  { immediate: true },
+)
+
+function errorText(cause: unknown) {
+  return cause instanceof Error
+    ? cause.message
+    : 'Die Labeländerung konnte nicht gespeichert werden.'
+}
 
 async function loadLabels() {
   if (loading.value) return
@@ -74,42 +101,93 @@ async function loadLabels() {
 }
 
 async function refreshLabels() {
-  if (
-    props.disabled ||
-    saving.value ||
-    loading.value
-  ) {
-    return
-  }
+  if (blocked.value) return
 
   error.value = ''
 
   try {
     await loadLabels()
   } catch (cause) {
-    error.value = cause instanceof Error
-      ? cause.message
-      : 'Labels konnten nicht geladen werden.'
+    error.value = errorText(cause)
+  }
+}
+
+function setSaving(value: boolean) {
+  saving.value = value
+  emit('busy-change', value)
+}
+
+async function renameLabel() {
+  const label = selectedLabel.value
+
+  if (!label || blocked.value) return
+
+  const name = editedName.value.trim()
+
+  error.value = ''
+  success.value = ''
+
+  if (
+    !name ||
+    Array.from(name).length > 50
+  ) {
+    error.value =
+      'Bitte einen Labelnamen mit 1 bis 50 Zeichen eingeben.'
+    return
+  }
+
+  if (name === label.name) return
+
+  setSaving(true)
+
+  try {
+    const result = await request<{
+      changed: boolean
+      label: Label
+    }>(
+      `/labels/${label.id}`,
+      json('PATCH', {
+        name,
+        expectedName: label.name,
+        expectedUserId: pageUserId,
+      }),
+    )
+
+    labels.value = labels.value
+      .map(item =>
+        item.id === label.id
+          ? result.label
+          : item,
+      )
+      .sort((a, b) =>
+        a.name.localeCompare(
+          b.name,
+          'de-CH',
+        ),
+      )
+
+    success.value =
+      `Label wurde in „${result.label.name}“ umbenannt.`
+
+    if (result.changed) {
+      emit('renamed')
+    }
+  } catch (cause) {
+    error.value = errorText(cause)
+  } finally {
+    setSaving(false)
   }
 }
 
 async function deleteLabel() {
   const label = selectedLabel.value
 
-  if (
-    !label ||
-    props.disabled ||
-    saving.value ||
-    loading.value
-  ) {
-    return
-  }
+  if (!label || blocked.value) return
 
   error.value = ''
   success.value = ''
 
-  saving.value = true
-  emit('busy-change', true)
+  setSaving(true)
 
   try {
     const confirmed = await confirmAction({
@@ -142,79 +220,91 @@ async function deleteLabel() {
 
     emit('deleted')
   } catch (cause) {
-    error.value = cause instanceof Error
-      ? cause.message
-      : 'Das Label konnte nicht gelöscht werden.'
+    error.value = errorText(cause)
   } finally {
-    saving.value = false
-    emit('busy-change', false)
+    setSaving(false)
   }
 }
 
-onMounted(refreshLabels)
+onMounted(() => {
+  void loadLabels().catch(cause => {
+    error.value = errorText(cause)
+  })
+})
 </script>
 
 <template>
   <section class="label-delete-control">
-    <h3>Label dauerhaft löschen</h3>
+    <h3>Labels verwalten</h3>
 
     <p>
-      Entfernt das Label aus allen Klassen
-      und Schuljahren.
+      Namensänderungen gelten für alle Klassen
+      und Schuljahre.
     </p>
 
+    <label :for="controlId">
+      Label auswählen
+    </label>
+
+    <SearchableSelect
+      :id="controlId"
+      v-model="selectedId"
+      placeholder="Label auswählen"
+      :disabled="blocked"
+      :options="labels.map(label => ({
+        value: label.id,
+        label: label.name,
+      }))"
+    />
+
     <form
-      class="form-stack"
-      @submit.prevent="deleteLabel"
+      v-if="selectedLabel"
+      class="form-stack label-rename-form"
+      @submit.prevent="renameLabel"
     >
-      <label :for="controlId">
-        Label auswählen
+      <label :for="controlId + '-name'">
+        Labelname
       </label>
 
-      <SearchableSelect
-        :id="controlId"
-        v-model="selectedId"
-        placeholder="Label auswählen"
-        :disabled="
-          disabled ||
-          saving ||
-          loading
-        "
-        :options="labels.map(label => ({
-          value: label.id,
-          label: label.name,
-        }))"
-      />
+      <input
+        :id="controlId + '-name'"
+        v-model="editedName"
+        type="text"
+        maxlength="50"
+        :disabled="blocked"
+        required
+      >
 
       <button
         type="submit"
-        class="danger-button"
+        class="primary-button"
         :disabled="
-          disabled ||
-          saving ||
-          loading ||
-          !selectedLabel
+          blocked ||
+          !editedName.trim() ||
+          editedName.trim() === selectedLabel.name
         "
       >
-        {{
-          saving
-            ? 'Wird bearbeitet …'
-            : 'Label dauerhaft löschen'
-        }}
+        Namen speichern
       </button>
 
       <button
         type="button"
-        :disabled="
-          disabled ||
-          saving ||
-          loading
-        "
-        @click="refreshLabels"
+        class="danger-button"
+        :disabled="blocked"
+        @click="deleteLabel"
       >
-        Labelliste aktualisieren
+        Label dauerhaft löschen
       </button>
     </form>
+
+    <button
+      type="button"
+      class="label-refresh-button"
+      :disabled="blocked"
+      @click="refreshLabels"
+    >
+      Labelliste aktualisieren
+    </button>
 
     <p
       v-if="loading"
@@ -237,6 +327,7 @@ onMounted(refreshLabels)
 
     <p
       v-if="success"
+      class="label-success"
       role="status"
     >
       {{ success }}
@@ -253,5 +344,17 @@ onMounted(refreshLabels)
 
 .label-delete-control p {
   font-size: 0.875rem;
+}
+
+.label-rename-form {
+  margin-top: 14px;
+}
+
+.label-refresh-button {
+  margin-top: 12px;
+}
+
+.label-success {
+  color: var(--lw-accent, #205447);
 }
 </style>

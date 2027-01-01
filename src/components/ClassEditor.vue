@@ -171,6 +171,7 @@ function addRule() {
         "
         @busy-change="emit('label-busy', $event)"
         @deleted="onLabelDeleted"
+        @renamed="onLabelDeleted"
       />
 
       <h3>Regeln</h3>
