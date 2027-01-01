@@ -1,59 +1,80 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { request } from '../services/lehrway-api'
+
+import {
+  currentUser,
+  loadCurrentUser,
+} from '@/services/auth'
+
 import UserMenu from '@/components/UserMenu.vue'
 
 const route = useRoute()
-const isAdmin = ref(false)
 
-async function loadRole() {
+const isAdmin = computed(
+  () => currentUser.value?.rolle === 'admin',
+)
+
+async function refreshUser() {
   try {
-    const data = await request<{
-      user?: { rolle?: string; role?: string }
-      rolle?: string
-      role?: string
-    }>('/me')
-
-    const rawRole =
-      data?.user?.rolle ??
-      data?.user?.role ??
-      data?.rolle ??
-      data?.role ??
-      ''
-
-    isAdmin.value = String(rawRole).trim().toLowerCase() === 'admin'
-  } catch {
-    isAdmin.value = false
+    await loadCurrentUser()
+  } catch (error) {
+    console.error(
+      'Benutzerstatus konnte nicht geladen werden:',
+      error,
+    )
   }
 }
 
-onMounted(loadRole)
-watch(() => route.fullPath, loadRole)
+onMounted(refreshUser)
+
+watch(
+  () => route.fullPath,
+  refreshUser,
+)
 </script>
 
 <template>
   <header class="site-header">
     <div class="header-inner">
-      <router-link to="/home" class="brand">
+      <RouterLink
+        to="/home"
+        class="brand"
+      >
         Lehr<span>way</span>
-      </router-link>
+      </RouterLink>
 
-      <nav class="site-nav" aria-label="Hauptnavigation">
-        <RouterLink to="/home" class="nav-link">
+      <nav
+        class="site-nav"
+        aria-label="Hauptnavigation"
+      >
+        <RouterLink
+          to="/home"
+          class="nav-link"
+        >
           Wochenplan
         </RouterLink>
 
-        <RouterLink to="/lehrgang" class="nav-link">
+        <RouterLink
+          to="/lehrgang"
+          class="nav-link"
+        >
           Lehrgänge
         </RouterLink>
 
-        <RouterLink to="/logs" class="nav-link">
+        <RouterLink
+          to="/logs"
+          class="nav-link"
+        >
           Logs
         </RouterLink>
 
-        <RouterLink v-if="isAdmin" to="/benutzer" class="nav-link">
-          Benutzer
+        <RouterLink
+          v-if="isAdmin"
+          to="/benutzer"
+          class="nav-link"
+        >
+          Admin
         </RouterLink>
       </nav>
 

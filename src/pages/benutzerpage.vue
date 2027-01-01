@@ -1,101 +1,306 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import {
+  computed,
+  onMounted,
+  reactive,
+  ref,
+} from 'vue'
+
 import Navbar from '@/components/Navbar.vue'
 import Footer from '@/components/Footer.vue'
 
-type Rolle = 'unbestaetigt' | 'user' | 'admin'
+import {
+  currentUser,
+  type SessionUser,
+} from '@/services/auth'
+
+import {
+  ApiError,
+  json,
+  request,
+} from '@/services/lehrway-api'
+
+import { confirmAction } from '@/composables/useConfirm'
+
+type Rolle = 'user' | 'admin'
 
 interface Benutzer {
   id: number
   username: string
   email: string
-  rolle: Rolle
+  rolle: Rolle | 'unbestaetigt'
   zuletzt_aktiv: string | null
 }
 
-const apiBase = '/api'
+// Konto, mit dem diese Seite ursprünglich geöffnet wurde.
+const pageUserId = currentUser.value?.id
 
 const users = ref<Benutzer[]>([])
-const currentRole = ref<Rolle | null>(null)
-const loading = ref(true)
-const error = ref('')
+const loading = ref(false)
+const creating = ref(false)
+const changingId = ref<number | null>(null)
+const accessChanged = ref(false)
 
-function getError(err: unknown, standard: string) {
-  return err instanceof Error ? err.message : standard
+const busy = computed(() =>
+  loading.value ||
+  creating.value ||
+  changingId.value !== null,
+)
+
+const error = ref('')
+const success = ref('')
+
+const form = reactive({
+  username: '',
+  email: '',
+  password: '',
+  rolle: 'user' as Rolle,
+})
+
+const rollen: { value: Rolle; label: string }[] = [
+  {
+    value: 'user',
+    label: 'Benutzer',
+  },
+  {
+    value: 'admin',
+    label: 'Administrator',
+  },
+]
+
+function message(cause: unknown, fallback: string) {
+  return cause instanceof Error
+    ? cause.message
+    : fallback
 }
 
-async function loadCurrentUser() {
-  try {
-    const response = await fetch(`${apiBase}/me`, {
-      credentials: 'include',
-      headers: {
-        'X-Lehrway-Request': '1',
-      },
-    })
+async function checkAccess() {
+  let user: SessionUser
 
-    if (!response.ok) return
-    const data = await response.json()
-    currentRole.value = data?.user?.rolle ?? null
-  } catch {
-    currentRole.value = null
+  try {
+    const result = await request<{
+      user: SessionUser
+    }>('/me')
+
+    user = result.user
+    currentUser.value = user
+  } catch (cause) {
+    if (
+      cause instanceof ApiError &&
+      cause.status === 401
+    ) {
+      currentUser.value = null
+      accessChanged.value = true
+      users.value = []
+    }
+
+    throw cause
+  }
+
+  if (
+    user.id !== pageUserId ||
+    user.rolle !== 'admin'
+  ) {
+    accessChanged.value = true
+    users.value = []
+
+    throw new Error(
+      'Deine Anmeldung oder Berechtigung hat sich geändert. ' +
+      'Bitte lade die Seite neu.',
+    )
+  }
+}
+
+async function adminRequest(
+  path: string,
+  method: string,
+  data: object = {},
+) {
+  // Auch nach dem Bestätigungsdialog erneut prüfen.
+  await checkAccess()
+
+  try {
+    return await request(
+      path,
+      json(method, {
+        ...data,
+        expectedUserId: pageUserId,
+      }),
+    )
+  } catch (cause) {
+    if (
+      cause instanceof ApiError &&
+      [401, 403, 409].includes(cause.status)
+    ) {
+      await checkAccess().catch(() => {})
+    }
+
+    throw cause
   }
 }
 
 async function loadUsers() {
+  if (busy.value || accessChanged.value) return
+
   loading.value = true
   error.value = ''
 
   try {
-    await loadCurrentUser()
+    await checkAccess()
 
-    const response = await fetch(`${apiBase}/benutzer`, {
-      credentials: 'include',
-      headers: {
-        'X-Lehrway-Request': '1',
-      },
-    })
+    const result = await request<{
+      users: Benutzer[]
+    }>('/benutzer')
 
-    const data = await response.json()
-
-    if (!response.ok) {
-      throw new Error(data.message || 'Benutzer konnten nicht geladen werden.')
-    }
-
-    users.value = data.users || []
-  } catch (err) {
-    error.value = getError(err, 'Benutzer konnten nicht geladen werden.')
+    users.value = result.users
+  } catch (cause) {
+    error.value = message(
+      cause,
+      'Benutzer konnten nicht geladen werden.',
+    )
   } finally {
     loading.value = false
   }
 }
 
-async function changeRole(user: Benutzer, event: Event) {
-  const rolle = (event.target as HTMLSelectElement).value as Rolle
+async function createUser() {
+  if (busy.value || accessChanged.value) return
+
   error.value = ''
+  success.value = ''
+  creating.value = true
 
   try {
-    const response = await fetch(`${apiBase}/benutzer/${user.id}/rolle`, {
-      method: 'PUT',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Lehrway-Request': '1',
-      },
-      body: JSON.stringify({
-        rolle,
-      }),
+    await adminRequest(
+      '/benutzer',
+      'POST',
+      { ...form },
+    )
+
+    Object.assign(form, {
+      username: '',
+      email: '',
+      password: '',
+      rolle: 'user',
     })
 
-    const data = await response.json()
+    success.value = 'Benutzer wurde erstellt.'
+  } catch (cause) {
+    error.value = message(
+      cause,
+      'Benutzer konnte nicht erstellt werden.',
+    )
+  } finally {
+    creating.value = false
+  }
 
-    if (!response.ok) {
-      throw new Error(data.message || 'Die Rolle konnte nicht geändert werden.')
-    }
+  if (success.value) {
+    await loadUsers()
+  }
+}
+
+async function changeRole(
+  user: Benutzer,
+  event: Event,
+) {
+  const select = event.target as HTMLSelectElement
+  const rolle = select.value as Rolle
+
+  select.value = user.rolle
+
+  if (
+    rolle === user.rolle ||
+    busy.value ||
+    accessChanged.value
+  ) {
+    return
+  }
+
+  changingId.value = user.id
+  error.value = ''
+  success.value = ''
+
+  try {
+    const label = rollen.find(
+      item => item.value === rolle,
+    )?.label ?? rolle
+
+    const confirmed = await confirmAction({
+      title: 'Rolle ändern?',
+      message:
+        `„${user.username}“ erhält die Rolle „${label}“.`,
+      confirmLabel: 'Rolle speichern',
+      tone: 'neutral',
+    })
+
+    if (!confirmed) return
+
+    await adminRequest(
+      `/benutzer/${user.id}/rolle`,
+      'PUT',
+      { rolle },
+    )
 
     user.rolle = rolle
-  } catch (err) {
-    error.value = getError(err, 'Die Rolle konnte nicht geändert werden.')
-    await loadUsers()
+
+    success.value =
+      `Die Rolle von „${user.username}“ wurde gespeichert.`
+  } catch (cause) {
+    error.value = message(
+      cause,
+      'Die Rolle konnte nicht geändert werden.',
+    )
+  } finally {
+    select.value = user.rolle
+    changingId.value = null
+  }
+}
+
+async function deleteUser(user: Benutzer) {
+  if (
+    busy.value ||
+    accessChanged.value ||
+    user.id === pageUserId
+  ) {
+    return
+  }
+
+  changingId.value = user.id
+  error.value = ''
+  success.value = ''
+
+  try {
+    const confirmed = await confirmAction({
+      title: 'Benutzer löschen?',
+      message:
+        `Das Konto „${user.username}“ wird dauerhaft gelöscht. ` +
+        'Die bisherigen Logs bleiben mit dem gespeicherten ' +
+        'Benutzernamen erhalten.',
+      confirmLabel: 'Benutzer löschen',
+      tone: 'danger',
+    })
+
+    if (!confirmed) return
+
+    await adminRequest(
+      `/benutzer/${user.id}`,
+      'DELETE',
+    )
+
+    users.value = users.value.filter(
+      item => item.id !== user.id,
+    )
+
+    success.value =
+      `Benutzer „${user.username}“ wurde gelöscht. ` +
+      'Die Logs bleiben erhalten.'
+  } catch (cause) {
+    error.value = message(
+      cause,
+      'Benutzer konnte nicht gelöscht werden.',
+    )
+  } finally {
+    changingId.value = null
   }
 }
 
@@ -103,60 +308,261 @@ onMounted(loadUsers)
 </script>
 
 <template>
-  <div class="page-shell">
-    <Navbar :rolle="currentRole" />
+  <div class="page-shell page-users">
+    <Navbar />
 
-    <div class="page-intro">
-      <h1>Benutzerverwaltung</h1>
-      <p>Hier kannst du Benutzer freischalten und ihre Rollen verwalten.</p>
-    </div>
+    <main class="page-main users-main">
+      <div class="users-heading">
+        <div>
+          <h1>Admin</h1>
 
-    <main class="page-main">
-      <section class="panel">
-        <p v-if="loading">Benutzer werden geladen...</p>
+          <p>
+            Benutzer erstellen, Rollen verwalten
+            und Konten löschen.
+          </p>
+        </div>
 
-        <p v-if="error" class="error">
-          {{ error }}
-        </p>
+        <button
+          type="button"
+          :disabled="busy || accessChanged"
+          @click="loadUsers"
+        >
+          Aktualisieren
+        </button>
+      </div>
 
-        <div v-if="!loading && users.length" class="table-wrapper">
-          <table>
-            <thead>
+      <p
+        v-if="error"
+        class="error-message"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+
+      <p
+        v-if="success"
+        class="users-success"
+        role="status"
+      >
+        {{ success }}
+      </p>
+
+      <p v-if="accessChanged">
+        Bitte lade die Seite neu, um mit deiner aktuellen
+        Anmeldung weiterzuarbeiten.
+
+        <RouterLink to="/home">
+          Zum Wochenplan
+        </RouterLink>
+      </p>
+
+      <template v-if="!accessChanged">
+        <section
+          class="users-panel"
+          aria-labelledby="create-user-title"
+        >
+          <h2 id="create-user-title">
+            Benutzer erstellen
+          </h2>
+
+          <form
+            class="users-form"
+            @submit.prevent="createUser"
+          >
+            <fieldset :disabled="busy">
+              <label for="new-username">
+                Benutzername
+              </label>
+
+              <input
+                id="new-username"
+                v-model="form.username"
+                maxlength="50"
+                autocomplete="off"
+                required
+              >
+
+              <label for="new-email">
+                E-Mail
+              </label>
+
+              <input
+                id="new-email"
+                v-model="form.email"
+                type="email"
+                maxlength="100"
+                autocomplete="off"
+                required
+              >
+
+              <label for="new-password">
+                Passwort
+              </label>
+
+              <input
+                id="new-password"
+                v-model="form.password"
+                type="password"
+                minlength="8"
+                autocomplete="new-password"
+                aria-describedby="password-hint"
+                required
+              >
+
+              <small id="password-hint">
+                Mindestens 8 Zeichen;
+                höchstens 72 UTF-8-Bytes.
+              </small>
+
+              <label for="new-role">
+                Rolle
+              </label>
+
+              <select
+                id="new-role"
+                v-model="form.rolle"
+              >
+                <option
+                  v-for="rolle in rollen"
+                  :key="rolle.value"
+                  :value="rolle.value"
+                >
+                  {{ rolle.label }}
+                </option>
+              </select>
+
+              <button
+                type="submit"
+                class="primary-button"
+              >
+                {{
+                  creating
+                    ? 'Wird erstellt …'
+                    : 'Benutzer erstellen'
+                }}
+              </button>
+            </fieldset>
+          </form>
+        </section>
+
+        <section
+          class="users-panel"
+          aria-labelledby="users-title"
+          :aria-busy="loading"
+        >
+          <h2 id="users-title">
+            Benutzer ({{ users.length }})
+          </h2>
+
+          <p>
+            Mehrere Administratoren sind möglich.
+            Deine eigene Rolle und dein eigenes Konto
+            sind hier geschützt.
+          </p>
+
+          <p
+            v-if="loading"
+            role="status"
+          >
+            Benutzer werden geladen …
+          </p>
+
+          <div
+            v-if="users.length"
+            class="users-table-wrap"
+          >
+            <table>
+              <thead>
               <tr>
-                <th>Benutzername</th>
-                <th>E-Mail</th>
-                <th>Rolle</th>
-                <th>Letzte Aktivität</th>
+                <th scope="col">Benutzername</th>
+                <th scope="col">E-Mail</th>
+                <th scope="col">Rolle</th>
+                <th scope="col">Letzte Anmeldung</th>
+                <th scope="col">Aktion</th>
               </tr>
-            </thead>
+              </thead>
 
-            <tbody>
+              <tbody>
               <tr
                 v-for="user in users"
                 :key="user.id"
-                :class="{ offen: user.rolle === 'unbestaetigt' }"
               >
-                <td>{{ user.username }}</td>
-                <td>{{ user.email }}</td>
+                <td>
+                  {{ user.username }}
+
+                  <strong v-if="user.id === pageUserId">
+                    (du)
+                  </strong>
+                </td>
 
                 <td>
-                  <select :value="user.rolle" @change="changeRole(user, $event)">
-                    <option value="unbestaetigt">Unbestätigt</option>
-                    <option value="user">User</option>
-                    <option value="admin">Admin</option>
+                  {{ user.email }}
+                </td>
+
+                <td>
+                  <select
+                    :value="user.rolle"
+                    :aria-label="`Rolle von ${user.username}`"
+                    :disabled="
+                        user.id === pageUserId ||
+                        busy
+                      "
+                    @change="changeRole(user, $event)"
+                  >
+                    <option
+                      v-if="user.rolle === 'unbestaetigt'"
+                      value="unbestaetigt"
+                      disabled
+                    >
+                      Freigabe ausstehend
+                    </option>
+
+                    <option
+                      v-for="rolle in rollen"
+                      :key="rolle.value"
+                      :value="rolle.value"
+                    >
+                      {{ rolle.label }}
+                    </option>
                   </select>
                 </td>
 
                 <td>
-                  {{ user.zuletzt_aktiv || '-' }}
+                  {{
+                    user.zuletzt_aktiv
+                      ? new Date(
+                        user.zuletzt_aktiv,
+                      ).toLocaleString('de-CH')
+                      : 'Noch nie'
+                  }}
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="danger-button"
+                    :disabled="
+                        user.id === pageUserId ||
+                        busy
+                      "
+                    :aria-label="
+                        `Benutzer ${user.username} löschen`
+                      "
+                    @click="deleteUser(user)"
+                  >
+                    Benutzer löschen
+                  </button>
                 </td>
               </tr>
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
 
-        <p v-else-if="!loading">Keine Benutzer vorhanden.</p>
-      </section>
+          <p v-else-if="!loading && !error">
+            Keine Benutzer vorhanden.
+          </p>
+        </section>
+      </template>
     </main>
 
     <Footer />
@@ -164,111 +570,91 @@ onMounted(loadUsers)
 </template>
 
 <style scoped>
-.page-shell {
-  min-height: 100vh;
+.users-main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.users-heading {
   display: flex;
-  flex-direction: column;
-  background: #f6f8fc;
-  color: #172033;
-  font-family: Inter, system-ui, Arial, sans-serif;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
 }
 
-.page-intro {
-  width: 100%;
-  max-width: 1440px;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 36px 32px 18px;
+.users-heading h1 {
+  margin-bottom: 8px;
 }
 
-.page-intro h1 {
-  font-size: 36px;
-  font-weight: 800;
-  margin: 0 0 8px;
-  letter-spacing: -1px;
-}
-
-.page-intro p {
-  color: #64748b;
-  font-size: 16px;
-  margin: 0;
-}
-
-.page-main {
-  flex: 1;
-  width: 100%;
-  max-width: 1440px;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 16px 32px 48px;
-}
-
-.panel {
+.users-panel {
+  margin-bottom: 24px;
   padding: 24px;
-  background: white;
-  border: 1px solid #e6eaf0;
+  background: #fff;
+  border: 1px solid #d5ded6;
   border-radius: 16px;
-  box-shadow: 0 5px 22px rgba(15, 23, 42, 0.035);
 }
 
-.table-wrapper {
+.users-form {
+  max-width: 520px;
+}
+
+.users-form fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.users-form input,
+.users-form select {
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
+}
+
+.users-form button {
+  margin-top: 8px;
+}
+
+.users-success {
+  padding: 12px 16px;
+  background: #e8f1e9;
+  color: #205447;
+  border-radius: 8px;
+}
+
+.users-table-wrap {
   overflow-x: auto;
 }
 
 table {
   width: 100%;
-  min-width: 600px;
   border-collapse: collapse;
 }
 
 th,
 td {
   padding: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #d5ded6;
   text-align: left;
 }
 
-thead th {
-  background: #eff6ff;
-  color: #1e40af;
+th {
+  background: #edf3ed;
+  color: #205447;
 }
 
-tr.offen td {
-  background: #fff7ed;
+td select {
+  min-width: 180px;
 }
 
-select {
-  padding: 8px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: white;
-  font-family: inherit;
-}
-
-select:focus {
-  outline: none;
-  border-color: #2563eb;
-}
-
-.error {
-  color: #c62828;
-}
-
-@media (max-width: 700px) {
-  .page-intro {
-    padding: 28px 18px 16px;
-  }
-
-  .page-intro h1 {
-    font-size: 28px;
-  }
-
-  .page-main {
-    padding: 16px 18px 32px;
-  }
-
-  .panel {
+@media (max-width: 600px) {
+  .users-panel {
     padding: 16px;
   }
 }
