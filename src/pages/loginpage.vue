@@ -116,7 +116,9 @@ async function handleLogin() {
           class="auth-feedback auth-feedback-success"
           role="status"
         >
-          Registrierung erfolgreich!
+          Dein Konto wurde erstellt.
+          Bitte bestätige deine E-Mail-Adresse über den Link
+          in der Mail. Prüfe auch den Spamordner.
         </p>
 
         <form
@@ -174,6 +176,12 @@ async function handleLogin() {
             }}
           </button>
         </form>
+
+        <p class="auth-link">
+          <RouterLink to="/email-bestaetigen">
+            Bestätigungs-Mail erneut anfordern
+          </RouterLink>
+        </p>
 
         <p class="auth-link">
           Noch kein Konto?

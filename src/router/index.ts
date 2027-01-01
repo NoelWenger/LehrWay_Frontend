@@ -10,6 +10,7 @@ import lehrgangpage from '@/pages/lehrgangpage.vue'
 import logpage from '@/pages/logpage.vue'
 import benutzerpage from '@/pages/benutzerpage.vue'
 import profilpage from '@/pages/profilpage.vue'
+import emailbestaetigungpage from '@/pages/emailbestaetigungpage.vue'
 
 import { loadCurrentUser } from '@/services/auth'
 
@@ -19,6 +20,11 @@ const router = createRouter({
   ),
 
   routes: [
+    {
+      path: '/email-bestaetigen',
+      name: 'email-bestaetigen',
+      component: emailbestaetigungpage,
+    },
     {
       path: '/profil',
       name: 'profil',
@@ -63,7 +69,8 @@ const router = createRouter({
 router.beforeEach(async to => {
   if (
     to.path === '/' ||
-    to.path === '/register'
+    to.path === '/register' ||
+    to.path === '/email-bestaetigen'
   ) {
     return
   }
