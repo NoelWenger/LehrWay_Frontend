@@ -2191,3 +2191,11 @@ body:has(.class-drawer[open]) {
   border-color: #d6aaa5;
   background: var(--lw-danger-soft);
 }
+.page-home aside.panel > .status-message.error {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}

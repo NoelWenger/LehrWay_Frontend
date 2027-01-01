@@ -86,6 +86,7 @@ const currentStartYear = ref(2026)
 
 const schoolYear = computed(() => {
   const year = currentStartYear.value
+
   return `${year}/${String(year + 1).slice(-2)}`
 })
 
@@ -94,7 +95,9 @@ const busy = computed(
     loading.value ||
     saving.value ||
     labelSaving.value ||
-    labelsLoading.value,
+    labelsLoading.value ||
+    favoritesLoading.value ||
+    favoritesSaving.value,
 )
 
 const selectedClass = computed(
@@ -118,7 +121,6 @@ const filteredClasses = computed(() => {
   )
 })
 
-// Gemeinsame Darstellung für Klassenliste und Wochenansicht.
 const searchingClasses = computed(
   () => searchQuery.value.trim().length > 0,
 )
@@ -134,8 +136,15 @@ const {
   expanded: classesExpanded,
   visibleClasses,
   hiddenClassCount,
+  favoriteIds,
+  favoritesLoading,
+  favoritesSaving,
+  favoritesReady,
+  favoritesError,
   setLimit,
   toggleExpanded,
+  loadFavorites,
+  toggleFavorite,
 } = useClassVisibility(
   filteredClasses,
   classPreferenceKey,
@@ -152,6 +161,12 @@ function changeClassLimit(value: number) {
 function toggleClassViews() {
   if (!busy.value) {
     toggleExpanded()
+  }
+}
+
+async function changeFavorite(id: number) {
+  if (!busy.value) {
+    await toggleFavorite(id)
   }
 }
 
@@ -225,6 +240,7 @@ async function fetchLabels(): Promise<boolean> {
   } catch (error) {
     labelsReady.value = false
     labelLoadError.value = getError(error)
+
     return false
   } finally {
     labelsLoading.value = false
@@ -276,10 +292,12 @@ async function loadData() {
     classes.value = dbClasses.map(klasse => ({
       id: Number(klasse.id),
       name: klasse.bezeichnung,
+
       lehrgang_id:
         klasse.lehrgang_id == null
           ? null
           : Number(klasse.lehrgang_id),
+
       schoolDays: dbRooms
         .filter(room =>
           assignments.some(
@@ -318,7 +336,15 @@ async function loadData() {
         ? await labelRequest
         : false
 
-      if (planLoaded && labelsLoaded) {
+      const favoritesLoaded = planLoaded
+        ? await loadFavorites()
+        : false
+
+      if (
+        planLoaded &&
+        labelsLoaded &&
+        favoritesLoaded
+      ) {
         lastLoadedAt.value = Date.now()
       }
     } finally {
@@ -329,6 +355,7 @@ async function loadData() {
 
 async function refreshData() {
   if (busy.value) return
+
   await loadData()
 }
 
@@ -362,6 +389,7 @@ function selectClass(id: number) {
 
 function closeClassEditor() {
   if (busy.value) return
+
   showClassEditor.value = false
 }
 
@@ -416,6 +444,7 @@ function cancelCreateClass() {
 
 async function renameClass(value: string) {
   const klasse = selectedClass.value
+
   if (!klasse || busy.value) return
 
   const name = value.trim()
@@ -446,6 +475,7 @@ async function renameClass(value: string) {
 
 async function deleteClass() {
   const klasse = selectedClass.value
+
   if (!klasse || busy.value) return
 
   const confirmed = await confirmAction({
@@ -560,6 +590,7 @@ async function changeCapacity(
 // Konfliktregeln
 async function addRule(otherId: number) {
   const klasse = selectedClass.value
+
   if (!klasse || busy.value) return
 
   await saveChange(
@@ -633,10 +664,12 @@ async function changeSchoolYear(direction: number) {
   if (busy.value) return
 
   const nextYear = currentStartYear.value + direction
+
   if (nextYear < 2000 || nextYear > 2036) return
 
   yearMessage.value = ''
   currentStartYear.value = nextYear
+
   await loadData()
 }
 
@@ -644,6 +677,7 @@ async function copyPreviousYear() {
   if (busy.value || classes.value.length > 0) return
 
   yearMessage.value = ''
+
   const year = currentStartYear.value
 
   const confirmed = await confirmAction({
@@ -729,7 +763,8 @@ async function resetSchoolYear() {
 
     await loadData()
 
-    yearMessage.value = `Schuljahr ${yearLabel} zurückgesetzt.`
+    yearMessage.value =
+      `Schuljahr ${yearLabel} zurückgesetzt.`
   } catch (error) {
     apiError.value = getError(error)
   } finally {
@@ -845,10 +880,33 @@ onMounted(loadData)
           :limit="classLimit"
           :expanded="classesExpanded"
           :hidden-class-count="hiddenClassCount"
+          :favorite-ids="favoriteIds"
+          :favorites-ready="favoritesReady"
           @select="selectClass"
           @change-limit="changeClassLimit"
           @toggle-expanded="toggleClassViews"
+          @toggle-favorite="changeFavorite"
         />
+
+        <p
+          v-if="favoritesLoading || favoritesSaving"
+          class="status-message"
+          role="status"
+        >
+          {{
+            favoritesSaving
+              ? 'Favorit wird gespeichert...'
+              : 'Favoriten werden geladen...'
+          }}
+        </p>
+
+        <p
+          v-if="favoritesError"
+          class="status-message error"
+          role="alert"
+        >
+          {{ favoritesError }}
+        </p>
 
         <p
           v-if="
