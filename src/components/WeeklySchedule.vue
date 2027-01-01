@@ -36,6 +36,20 @@ const emit = defineEmits<{
   refresh: []
 }>()
 
+const canGoPreviousYear = computed(
+  () => Number(props.schoolYear.split('/')[0]) > 2026,
+)
+
+function changeYear(direction: number) {
+  if (props.busy) return
+
+  if (direction === -1 && canGoPreviousYear.value) {
+    emit('change-year', -1)
+  } else if (direction === 1 && props.canGoNextYear) {
+    emit('change-year', 1)
+  }
+}
+
 const lastLoadedTime = computed(() =>
   props.lastLoadedAt === null
     ? ''
@@ -73,8 +87,7 @@ function getLabels(classId: number) {
   )
 }
 
-// Immer alle Klassen berücksichtigen,
-// auch wenn ihre Zeilen ausgeblendet sind.
+// Die Berechnung berücksichtigt auch ausgeblendete Klassen.
 function getUsedRooms(day: Weekday) {
   return props.classes.filter(
     klasse => hasSchool(klasse, day),
@@ -130,8 +143,8 @@ function getCellConflicts(
   )
 
   const active = hasSchool(klasse, day)
-
   const used = getUsedRooms(day) + (active ? 0 : 1)
+
   const missing = Math.max(
     0,
     used - getRoomCapacity(day),
@@ -140,15 +153,22 @@ function getCellConflicts(
   if (missing > 0) {
     messages.push(
       active
-        ? `Am ${day}: ${missing === 1 ? 'Ein Raum' : missing + ' Räume'} zu wenig.`
-        : `Wenn du diesen Schultag aktivierst, ${missing === 1 ? 'fehlt ein Raum' : 'fehlen ' + missing + ' Räume'}.`,
+        ? `Am ${day}: ${
+          missing === 1
+            ? 'Ein Raum'
+            : missing + ' Räume'
+        } zu wenig.`
+        : `Wenn du diesen Schultag aktivierst, ${
+          missing === 1
+            ? 'fehlt ein Raum'
+            : 'fehlen ' + missing + ' Räume'
+        }.`,
     )
   }
 
   return messages
 }
 
-// Nur die Darstellung wird eingeschränkt.
 const schoolDayCells = computed(() =>
   props.displayedClasses.map(klasse => ({
     klasse,
@@ -217,7 +237,11 @@ function handleDirectSchoolDayClick(
 function getRoomConflictText(day: Weekday) {
   const missing = getMissingRooms(day)
 
-  return `${missing === 1 ? 'Ein Raum' : missing + ' Räume'} zu wenig.`
+  return `${
+    missing === 1
+      ? 'Ein Raum'
+      : missing + ' Räume'
+  } zu wenig.`
 }
 
 function getRoomUsageText(day: Weekday) {
@@ -273,10 +297,11 @@ function badgeStyle(value: string) {
 
       <div class="year-navigation">
         <button
+          v-if="canGoPreviousYear"
           type="button"
           :disabled="busy"
           aria-label="Vorheriges Schuljahr"
-          @click="emit('change-year', -1)"
+          @click="changeYear(-1)"
         >
           ←
         </button>
@@ -287,7 +312,7 @@ function badgeStyle(value: string) {
           type="button"
           :disabled="busy || !canGoNextYear"
           aria-label="Nächstes Schuljahr"
-          @click="emit('change-year', 1)"
+          @click="changeYear(1)"
         >
           →
         </button>
@@ -315,7 +340,6 @@ function badgeStyle(value: string) {
 
           <p v-if="lastLoadedAt !== null">
             Zuletzt vollständig geladen um
-
             <time :datetime="lastLoadedDate">
               {{ lastLoadedTime }}
             </time>
@@ -341,10 +365,7 @@ function badgeStyle(value: string) {
       </button>
     </div>
 
-    <p
-      class="schedule-class-count"
-      role="status"
-    >
+    <p class="schedule-class-count" role="status">
       {{ displayedClasses.length }} von {{ classes.length }}
       Klassen angezeigt.
       Die Raumbelegung berücksichtigt alle Klassen.
@@ -481,7 +502,11 @@ function badgeStyle(value: string) {
                   {{
                     classesExpanded
                       ? 'Weniger anzeigen'
-                      : `${hiddenClassCount} weitere ${hiddenClassCount === 1 ? 'Klasse' : 'Klassen'} anzeigen`
+                      : `${hiddenClassCount} weitere ${
+                        hiddenClassCount === 1
+                          ? 'Klasse'
+                          : 'Klassen'
+                      } anzeigen`
                   }}
                 </span>
 
@@ -535,13 +560,8 @@ function badgeStyle(value: string) {
                     {{ day }}
                   </p>
 
-                  <p>
-                    {{ getRoomUsageText(day) }}
-                  </p>
-
-                  <p>
-                    {{ getRoomConflictText(day) }}
-                  </p>
+                  <p>{{ getRoomUsageText(day) }}</p>
+                  <p>{{ getRoomConflictText(day) }}</p>
                 </div>
               </details>
 
@@ -640,7 +660,6 @@ function badgeStyle(value: string) {
   border-radius: 0 9px 9px 0;
   background: #e9ecea;
   color: #39443f;
-
   font-size: 16px;
   font-weight: 700;
   line-height: 1;
@@ -668,11 +687,9 @@ function badgeStyle(value: string) {
   align-items: flex-start;
   justify-content: center;
   gap: 6px;
-
   padding: 5px 7px;
   border: 1px solid currentColor;
   border-radius: 8px;
-
   cursor: pointer;
   list-style: none;
   font-weight: 600;
@@ -749,7 +766,6 @@ function badgeStyle(value: string) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-
   margin: 0 0 22px;
   padding-top: 14px;
   border-top: 1px solid #e3e9e3;
@@ -777,22 +793,18 @@ function badgeStyle(value: string) {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-
   width: auto;
   min-height: 34px;
   margin: 0;
   padding: 7px 12px;
-
   border: 1px solid #dce5dd;
   border-radius: 8px;
   background: #fff;
   color: #426354;
-
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
-
   box-shadow: none;
   cursor: pointer;
 }
@@ -828,15 +840,12 @@ function badgeStyle(value: string) {
   align-items: center;
   justify-content: center;
   gap: 10px;
-
   width: 100%;
   margin: 0;
   padding: 10px 14px;
-
   border: 1px solid var(--lw-line, #dfe5df);
   background: var(--lw-surface, #fff);
   color: var(--lw-accent, #205447);
-
   font-size: 12px;
   box-shadow: none;
 }
@@ -845,7 +854,6 @@ function badgeStyle(value: string) {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
