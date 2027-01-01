@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { confirmAction } from '@/composables/useConfirm'
 import { computed } from 'vue'
+import { confirmAction } from '@/composables/useConfirm'
+
 import type {
   ClassLabel,
   ClassRule,
@@ -11,6 +12,10 @@ import type {
 
 const props = defineProps<{
   classes: SchoolClass[]
+  displayedClasses: SchoolClass[]
+  classesExpanded: boolean
+  hiddenClassCount: number
+  searching: boolean
   rules: ClassRule[]
   rooms: RoomCapacity[]
   labels: ClassLabel[]
@@ -27,6 +32,7 @@ const emit = defineEmits<{
   'toggle-day': [classId: number, day: Weekday]
   'change-capacity': [day: Weekday, amount: number]
   'change-year': [direction: number]
+  'toggle-class-views': []
   refresh: []
 }>()
 
@@ -54,28 +60,44 @@ const weekdays: Weekday[] = [
   'Freitag',
 ]
 
-function hasSchool(klasse: SchoolClass, day: Weekday) {
+function hasSchool(
+  klasse: SchoolClass,
+  day: Weekday,
+) {
   return klasse.schoolDays.includes(day)
 }
 
 function getLabels(classId: number) {
-  return props.labels.filter(label => label.klasse_id === classId)
+  return props.labels.filter(
+    label => label.klasse_id === classId,
+  )
 }
 
+// Immer alle Klassen berücksichtigen,
+// auch wenn ihre Zeilen ausgeblendet sind.
 function getUsedRooms(day: Weekday) {
-  return props.classes.filter(klasse => hasSchool(klasse, day)).length
+  return props.classes.filter(
+    klasse => hasSchool(klasse, day),
+  ).length
 }
 
 function getRoomCapacity(day: Weekday) {
-  return props.rooms.find(room => room.day === day)?.capacity ?? 0
+  return props.rooms.find(
+    room => room.day === day,
+  )?.capacity ?? 0
 }
 
 function getMissingRooms(day: Weekday) {
-  return Math.max(0, getUsedRooms(day) - getRoomCapacity(day))
+  return Math.max(
+    0,
+    getUsedRooms(day) - getRoomCapacity(day),
+  )
 }
 
-// Prüft auch bei einem leeren Feld, welche Klassen am Tag Schule haben.
-function getConflictingClasses(klasse: SchoolClass, day: Weekday) {
+function getConflictingClasses(
+  klasse: SchoolClass,
+  day: Weekday,
+) {
   const otherIds = new Set(
     props.rules
       .filter(rule =>
@@ -96,16 +118,24 @@ function getConflictingClasses(klasse: SchoolClass, day: Weekday) {
   )
 }
 
-function getCellConflicts(klasse: SchoolClass, day: Weekday) {
-  const messages = getConflictingClasses(klasse, day).map(other =>
+function getCellConflicts(
+  klasse: SchoolClass,
+  day: Weekday,
+) {
+  const messages = getConflictingClasses(
+    klasse,
+    day,
+  ).map(other =>
     `${klasse.name} und ${other.name} dürfen am ${day} nicht gleichzeitig Schule haben.`,
   )
 
   const active = hasSchool(klasse, day)
 
-  // Bei einem leeren Feld zählt die Klasse für die Vorschau bereits mit.
   const used = getUsedRooms(day) + (active ? 0 : 1)
-  const missing = Math.max(0, used - getRoomCapacity(day))
+  const missing = Math.max(
+    0,
+    used - getRoomCapacity(day),
+  )
 
   if (missing > 0) {
     messages.push(
@@ -118,8 +148,9 @@ function getCellConflicts(klasse: SchoolClass, day: Weekday) {
   return messages
 }
 
+// Nur die Darstellung wird eingeschränkt.
 const schoolDayCells = computed(() =>
-  props.classes.map(klasse => ({
+  props.displayedClasses.map(klasse => ({
     klasse,
     days: weekdays.map(day => ({
       day,
@@ -129,7 +160,10 @@ const schoolDayCells = computed(() =>
   })),
 )
 
-async function handleSchoolDayClick(klasse: SchoolClass, day: Weekday) {
+async function handleSchoolDayClick(
+  klasse: SchoolClass,
+  day: Weekday,
+) {
   if (props.busy) return
 
   const active = hasSchool(klasse, day)
@@ -141,7 +175,9 @@ async function handleSchoolDayClick(klasse: SchoolClass, day: Weekday) {
         ? 'Schultag entfernen?'
         : 'Schultag trotz Konflikt aktivieren?',
       context: `${klasse.name} · ${day}`,
-      message: conflicts.map(conflict => `• ${conflict}`).join('\n'),
+      message: conflicts
+        .map(conflict => `• ${conflict}`)
+        .join('\n'),
       question: active
         ? 'Möchtest du den Schultag aus dem Wochenplan entfernen?'
         : 'Möchtest du den Schultag trotzdem aktivieren?',
@@ -154,15 +190,25 @@ async function handleSchoolDayClick(klasse: SchoolClass, day: Weekday) {
 
     if (!confirmed || props.busy) return
 
-    const currentClass = props.classes.find(entry => entry.id === klasse.id)
+    const currentClass = props.classes.find(
+      entry => entry.id === klasse.id,
+    )
 
-    if (!currentClass || hasSchool(currentClass, day) !== active) return
+    if (
+      !currentClass ||
+      hasSchool(currentClass, day) !== active
+    ) {
+      return
+    }
   }
 
   emit('toggle-day', klasse.id, day)
 }
 
-function handleDirectSchoolDayClick(classId: number, day: Weekday) {
+function handleDirectSchoolDayClick(
+  classId: number,
+  day: Weekday,
+) {
   if (props.busy) return
 
   emit('toggle-day', classId, day)
@@ -213,7 +259,9 @@ function badgeStyle(value: string) {
 
   return {
     backgroundColor: color,
-    color: luminance > 0.179 ? '#000000' : '#ffffff',
+    color: luminance > 0.179
+      ? '#000000'
+      : '#ffffff',
   }
 }
 </script>
@@ -247,21 +295,35 @@ function badgeStyle(value: string) {
     </div>
 
     <div class="schedule-refresh">
-      <div class="refresh-status" role="status" aria-live="polite">
-        <p v-if="loading">Daten werden geladen …</p>
+      <div
+        class="refresh-status"
+        role="status"
+        aria-live="polite"
+      >
+        <p v-if="loading">
+          Daten werden geladen …
+        </p>
 
         <template v-else>
-          <p v-if="refreshError" class="refresh-warning">
+          <p
+            v-if="refreshError"
+            class="refresh-warning"
+          >
             Laden nicht vollständig erfolgreich:
             {{ refreshError }}
           </p>
 
           <p v-if="lastLoadedAt !== null">
             Zuletzt vollständig geladen um
-            <time :datetime="lastLoadedDate">{{ lastLoadedTime }}</time>
+
+            <time :datetime="lastLoadedDate">
+              {{ lastLoadedTime }}
+            </time>
           </p>
 
-          <p v-else>Noch kein vollständiger Datenstand geladen.</p>
+          <p v-else>
+            Noch kein vollständiger Datenstand geladen.
+          </p>
         </template>
       </div>
 
@@ -271,27 +333,50 @@ function badgeStyle(value: string) {
         :disabled="busy || loading"
         @click="emit('refresh')"
       >
-        {{ loading ? 'Wird aktualisiert …' : 'Aktualisieren' }}
+        {{
+          loading
+            ? 'Wird aktualisiert …'
+            : 'Aktualisieren'
+        }}
       </button>
     </div>
+
+    <p
+      class="schedule-class-count"
+      role="status"
+    >
+      {{ displayedClasses.length }} von {{ classes.length }}
+      Klassen angezeigt.
+      Die Raumbelegung berücksichtigt alle Klassen.
+    </p>
 
     <div class="table-wrapper">
       <table>
         <thead>
         <tr>
           <th scope="col">Klasse</th>
-          <th v-for="day in weekdays" :key="day" scope="col">
+
+          <th
+            v-for="day in weekdays"
+            :key="day"
+            scope="col"
+          >
             {{ day }}
           </th>
         </tr>
         </thead>
 
-        <tbody>
-        <tr v-for="{ klasse, days } in schoolDayCells" :key="klasse.id">
+        <tbody id="weekly-class-rows">
+        <tr
+          v-for="{ klasse, days } in schoolDayCells"
+          :key="klasse.id"
+        >
           <th
             scope="row"
             class="class-name-cell"
-            :class="{ selected: selectedClassId === klasse.id }"
+            :class="{
+                selected: selectedClassId === klasse.id,
+              }"
           >
             <span>{{ klasse.name }}</span>
 
@@ -311,10 +396,15 @@ function badgeStyle(value: string) {
             </div>
           </th>
 
-          <td v-for="cell in days" :key="cell.day">
+          <td
+            v-for="cell in days"
+            :key="cell.day"
+          >
             <div
               class="school-day-control"
-              :class="{ 'is-split': cell.conflicts.length > 0 }"
+              :class="{
+                  'is-split': cell.conflicts.length > 0,
+                }"
             >
               <button
                 type="button"
@@ -322,9 +412,11 @@ function badgeStyle(value: string) {
                 :class="{
                     active: cell.active,
                     'has-potential-conflict':
-                      !cell.active && cell.conflicts.length > 0,
+                      !cell.active &&
+                      cell.conflicts.length > 0,
                     'has-active-conflict':
-                      cell.active && cell.conflicts.length > 0,
+                      cell.active &&
+                      cell.conflicts.length > 0,
                   }"
                 :disabled="busy"
                 :aria-pressed="cell.active"
@@ -335,7 +427,9 @@ function badgeStyle(value: string) {
                         ? 'Schultag entfernen'
                         : 'Schultag aktivieren'
                   }`"
-                @click="handleSchoolDayClick(klasse, cell.day)"
+                @click="
+                    handleSchoolDayClick(klasse, cell.day)
+                  "
               >
                 {{ cell.active ? 'Schule' : '–' }}
               </button>
@@ -350,12 +444,58 @@ function badgeStyle(value: string) {
                       ? 'Schultag direkt entfernen'
                       : 'Schultag direkt aktivieren'
                   }`"
-                :title="cell.active ? 'Direkt entfernen' : 'Direkt aktivieren'"
-                @click="handleDirectSchoolDayClick(klasse.id, cell.day)"
+                :title="
+                    cell.active
+                      ? 'Direkt entfernen'
+                      : 'Direkt aktivieren'
+                  "
+                @click="
+                    handleDirectSchoolDayClick(
+                      klasse.id,
+                      cell.day,
+                    )
+                  "
               >
                 {{ cell.active ? '−' : '+' }}
               </button>
             </div>
+          </td>
+        </tr>
+
+        <tr
+          v-if="!searching && hiddenClassCount > 0"
+          class="schedule-expansion-row"
+        >
+          <td colspan="6">
+            <button
+              type="button"
+              class="schedule-expand-button"
+              :disabled="busy"
+              :aria-expanded="classesExpanded"
+              aria-controls="sidebar-class-list weekly-class-rows"
+              @click="
+                  !busy && emit('toggle-class-views')
+                "
+            >
+                <span>
+                  {{
+                    classesExpanded
+                      ? 'Weniger anzeigen'
+                      : `${hiddenClassCount} weitere ${hiddenClassCount === 1 ? 'Klasse' : 'Klassen'} anzeigen`
+                  }}
+                </span>
+
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                :class="{
+                    'is-expanded': classesExpanded,
+                  }"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
           </td>
         </tr>
         </tbody>
@@ -364,24 +504,44 @@ function badgeStyle(value: string) {
         <tr>
           <th scope="row">Räume</th>
 
-          <td v-for="day in weekdays" :key="day">
+          <td
+            v-for="day in weekdays"
+            :key="day"
+          >
             <div class="room-controls">
                 <span>
-                  {{ getUsedRooms(day) }} / {{ getRoomCapacity(day) }}
+                  {{ getUsedRooms(day) }} /
+                  {{ getRoomCapacity(day) }}
                 </span>
 
               <details
                 v-if="getMissingRooms(day) > 0"
                 class="conflict-hint room-hint"
               >
-                <summary :aria-label="`${day}: Raumkonflikt – Erklärung`">
-                  {{ getMissingRooms(day) === 1 ? 'Raum fehlt' : 'Räume fehlen' }}
+                <summary
+                  :aria-label="
+                      `${day}: Raumkonflikt – Erklärung`
+                    "
+                >
+                  {{
+                    getMissingRooms(day) === 1
+                      ? 'Raum fehlt'
+                      : 'Räume fehlen'
+                  }}
                 </summary>
 
                 <div class="conflict-explanation">
-                  <p class="hint-context">{{ day }}</p>
-                  <p>{{ getRoomUsageText(day) }}</p>
-                  <p>{{ getRoomConflictText(day) }}</p>
+                  <p class="hint-context">
+                    {{ day }}
+                  </p>
+
+                  <p>
+                    {{ getRoomUsageText(day) }}
+                  </p>
+
+                  <p>
+                    {{ getRoomConflictText(day) }}
+                  </p>
                 </div>
               </details>
 
@@ -389,17 +549,28 @@ function badgeStyle(value: string) {
                 <button
                   type="button"
                   :disabled="busy"
-                  :aria-label="`${day}: Raumanzahl erhöhen`"
-                  @click="emit('change-capacity', day, 1)"
+                  :aria-label="
+                      `${day}: Raumanzahl erhöhen`
+                    "
+                  @click="
+                      emit('change-capacity', day, 1)
+                    "
                 >
                   ▲
                 </button>
 
                 <button
                   type="button"
-                  :disabled="busy || getRoomCapacity(day) === 0"
-                  :aria-label="`${day}: Raumanzahl verringern`"
-                  @click="emit('change-capacity', day, -1)"
+                  :disabled="
+                      busy ||
+                      getRoomCapacity(day) === 0
+                    "
+                  :aria-label="
+                      `${day}: Raumanzahl verringern`
+                    "
+                  @click="
+                      emit('change-capacity', day, -1)
+                    "
                 >
                   ▼
                 </button>
@@ -469,6 +640,7 @@ function badgeStyle(value: string) {
   border-radius: 0 9px 9px 0;
   background: #e9ecea;
   color: #39443f;
+
   font-size: 16px;
   font-weight: 700;
   line-height: 1;
@@ -496,9 +668,11 @@ function badgeStyle(value: string) {
   align-items: flex-start;
   justify-content: center;
   gap: 6px;
+
   padding: 5px 7px;
   border: 1px solid currentColor;
   border-radius: 8px;
+
   cursor: pointer;
   list-style: none;
   font-weight: 600;
@@ -575,6 +749,7 @@ function badgeStyle(value: string) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
+
   margin: 0 0 22px;
   padding-top: 14px;
   border-top: 1px solid #e3e9e3;
@@ -602,18 +777,22 @@ function badgeStyle(value: string) {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+
   width: auto;
   min-height: 34px;
   margin: 0;
   padding: 7px 12px;
+
   border: 1px solid #dce5dd;
   border-radius: 8px;
   background: #fff;
   color: #426354;
+
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
+
   box-shadow: none;
   cursor: pointer;
 }
@@ -631,5 +810,49 @@ function badgeStyle(value: string) {
 .schedule .refresh-schedule-button:disabled {
   opacity: 0.55;
   cursor: wait;
+}
+
+.schedule .schedule-class-count {
+  margin: 0 0 12px;
+  color: var(--lw-muted, #68746f);
+  font-size: 12px;
+}
+
+.schedule .schedule-expansion-row > td {
+  padding: 10px;
+  background: var(--lw-surface-soft, #f7f8f6);
+}
+
+.schedule .schedule-expand-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+
+  border: 1px solid var(--lw-line, #dfe5df);
+  background: var(--lw-surface, #fff);
+  color: var(--lw-accent, #205447);
+
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.schedule-expand-button svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.schedule-expand-button svg.is-expanded {
+  transform: rotate(180deg);
 }
 </style>

@@ -7,10 +7,12 @@ import SearchableSelect from '@/components/SearchableSelect.vue'
 import Footer from '@/components/Footer.vue'
 import WeeklySchedule from '@/components/WeeklySchedule.vue'
 import ClassEditor from '@/components/ClassEditor.vue'
+import ClassList from '@/components/ClassList.vue'
 import ClassEditorDrawer from '@/components/ClassEditorDrawer.vue'
 
 import { confirmAction } from '@/composables/useConfirm'
 import { currentUser } from '@/services/auth'
+import { useClassVisibility } from '@/composables/useClassVisibility'
 
 import type {
   ClassLabel,
@@ -84,7 +86,6 @@ const currentStartYear = ref(2026)
 
 const schoolYear = computed(() => {
   const year = currentStartYear.value
-
   return `${year}/${String(year + 1).slice(-2)}`
 })
 
@@ -117,6 +118,43 @@ const filteredClasses = computed(() => {
   )
 })
 
+// Gemeinsame Darstellung für Klassenliste und Wochenansicht.
+const searchingClasses = computed(
+  () => searchQuery.value.trim().length > 0,
+)
+
+const classPreferenceKey = computed(
+  () =>
+    'lehrway:class-list-limit:' +
+    (currentUser.value?.id ?? 'guest'),
+)
+
+const {
+  limit: classLimit,
+  expanded: classesExpanded,
+  visibleClasses,
+  hiddenClassCount,
+  setLimit,
+  toggleExpanded,
+} = useClassVisibility(
+  filteredClasses,
+  classPreferenceKey,
+  schoolYear,
+  searchingClasses,
+)
+
+function changeClassLimit(value: number) {
+  if (!busy.value) {
+    setLimit(value)
+  }
+}
+
+function toggleClassViews() {
+  if (!busy.value) {
+    toggleExpanded()
+  }
+}
+
 function getError(error: unknown) {
   return error instanceof Error
     ? error.message
@@ -130,10 +168,7 @@ function normalizeColor(value: unknown) {
     : '#0d6efd'
 }
 
-// --------------------------------------------------
 // Labels laden
-// --------------------------------------------------
-
 function loadLabels(): Promise<boolean> {
   if (labelsRequest) return labelsRequest
 
@@ -190,17 +225,13 @@ async function fetchLabels(): Promise<boolean> {
   } catch (error) {
     labelsReady.value = false
     labelLoadError.value = getError(error)
-
     return false
   } finally {
     labelsLoading.value = false
   }
 }
 
-// --------------------------------------------------
 // Wochenplan laden
-// --------------------------------------------------
-
 async function loadData() {
   if (loading.value) return
 
@@ -245,12 +276,10 @@ async function loadData() {
     classes.value = dbClasses.map(klasse => ({
       id: Number(klasse.id),
       name: klasse.bezeichnung,
-
       lehrgang_id:
         klasse.lehrgang_id == null
           ? null
           : Number(klasse.lehrgang_id),
-
       schoolDays: dbRooms
         .filter(room =>
           assignments.some(
@@ -300,7 +329,6 @@ async function loadData() {
 
 async function refreshData() {
   if (busy.value) return
-
   await loadData()
 }
 
@@ -323,10 +351,7 @@ async function saveChange(
   }
 }
 
-// --------------------------------------------------
-// Klassenbearbeitung öffnen und schließen
-// --------------------------------------------------
-
+// Klassenbearbeitung
 function selectClass(id: number) {
   if (busy.value) return
 
@@ -337,14 +362,10 @@ function selectClass(id: number) {
 
 function closeClassEditor() {
   if (busy.value) return
-
   showClassEditor.value = false
 }
 
-// --------------------------------------------------
 // Klassen verwalten
-// --------------------------------------------------
-
 async function createClass() {
   const name = newClassName.value.trim()
   classError.value = ''
@@ -395,7 +416,6 @@ function cancelCreateClass() {
 
 async function renameClass(value: string) {
   const klasse = selectedClass.value
-
   if (!klasse || busy.value) return
 
   const name = value.trim()
@@ -426,7 +446,6 @@ async function renameClass(value: string) {
 
 async function deleteClass() {
   const klasse = selectedClass.value
-
   if (!klasse || busy.value) return
 
   const confirmed = await confirmAction({
@@ -465,10 +484,7 @@ async function deleteClass() {
   )
 }
 
-// --------------------------------------------------
 // Schultage und Räume
-// --------------------------------------------------
-
 async function toggleSchoolDay(
   classId: number,
   day: Weekday,
@@ -541,13 +557,9 @@ async function changeCapacity(
   )
 }
 
-// --------------------------------------------------
 // Konfliktregeln
-// --------------------------------------------------
-
 async function addRule(otherId: number) {
   const klasse = selectedClass.value
-
   if (!klasse || busy.value) return
 
   await saveChange(
@@ -582,10 +594,7 @@ async function removeRule(ruleId: number) {
   )
 }
 
-// --------------------------------------------------
-// Labeländerungen übernehmen
-// --------------------------------------------------
-
+// Labeländerungen
 function onLabelSaved(assignment: ClassLabel) {
   for (const label of labels.value) {
     if (label.label_id === assignment.label_id) {
@@ -619,20 +628,15 @@ function onLabelRemoved(removal: LabelRemoval) {
   )
 }
 
-// --------------------------------------------------
 // Schuljahr wechseln und kopieren
-// --------------------------------------------------
-
 async function changeSchoolYear(direction: number) {
   if (busy.value) return
 
   const nextYear = currentStartYear.value + direction
-
   if (nextYear < 2000 || nextYear > 2036) return
 
   yearMessage.value = ''
   currentStartYear.value = nextYear
-
   await loadData()
 }
 
@@ -640,7 +644,6 @@ async function copyPreviousYear() {
   if (busy.value || classes.value.length > 0) return
 
   yearMessage.value = ''
-
   const year = currentStartYear.value
 
   const confirmed = await confirmAction({
@@ -674,10 +677,7 @@ async function copyPreviousYear() {
   )
 }
 
-// --------------------------------------------------
 // Schuljahr zurücksetzen
-// --------------------------------------------------
-
 async function resetSchoolYear() {
   if (
     busy.value ||
@@ -836,24 +836,19 @@ onMounted(loadData)
           aria-label="Klassen suchen"
         >
 
-        <ul class="item-list">
-          <li
-            v-for="klasse in filteredClasses"
-            :key="klasse.id"
-          >
-            <button
-              type="button"
-              class="list-button"
-              :class="{
-                selected: selectedClassId === klasse.id,
-              }"
-              :disabled="busy"
-              @click="selectClass(klasse.id)"
-            >
-              {{ klasse.name }}
-            </button>
-          </li>
-        </ul>
+        <ClassList
+          :classes="visibleClasses"
+          :total-count="filteredClasses.length"
+          :selected-class-id="selectedClassId"
+          :disabled="busy"
+          :searching="searchingClasses"
+          :limit="classLimit"
+          :expanded="classesExpanded"
+          :hidden-class-count="hiddenClassCount"
+          @select="selectClass"
+          @change-limit="changeClassLimit"
+          @toggle-expanded="toggleClassViews"
+        />
 
         <p
           v-if="
@@ -927,6 +922,10 @@ onMounted(loadData)
       <WeeklySchedule
         class="panel"
         :classes="classes"
+        :displayed-classes="visibleClasses"
+        :classes-expanded="classesExpanded"
+        :hidden-class-count="hiddenClassCount"
+        :searching="searchingClasses"
         :rules="rules"
         :rooms="rooms"
         :labels="labels"
@@ -941,6 +940,7 @@ onMounted(loadData)
         @toggle-day="toggleSchoolDay"
         @change-capacity="changeCapacity"
         @change-year="changeSchoolYear"
+        @toggle-class-views="toggleClassViews"
       />
     </main>
 
