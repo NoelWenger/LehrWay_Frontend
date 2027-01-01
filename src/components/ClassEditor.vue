@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import {
+  computed,
+  ref,
+  watch,
+} from 'vue'
+
 import ClassLabels from '@/components/ClassLabels.vue'
+import LabelDeleteControl from '@/components/LabelDeleteControl.vue'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 
 import type {
@@ -34,6 +40,13 @@ const emit = defineEmits<{
   'label-color-changed': [change: LabelColorChange]
   'label-removed': [removal: LabelRemoval]
 }>()
+
+const labelCatalogVersion = ref(0)
+
+function onLabelDeleted() {
+  labelCatalogVersion.value++
+  emit('reload-labels')
+}
 
 const editedName = ref('')
 const selectedRuleClassId = ref<number | null>(null)
@@ -103,7 +116,9 @@ function addRule() {
         class="form-stack"
         @submit.prevent="emit('rename', editedName)"
       >
-        <label for="class-name">Klassenname</label>
+        <label for="class-name">
+          Klassenname
+        </label>
 
         <input
           id="class-name"
@@ -114,15 +129,25 @@ function addRule() {
           required
         >
 
-        <button type="submit" class="primary-button" :disabled="busy">Namen speichern</button>
+        <button
+          type="submit"
+          class="primary-button"
+          :disabled="busy"
+        >
+          Namen speichern
+        </button>
 
-        <p v-if="error" class="error-message" role="alert">
+        <p
+          v-if="error"
+          class="error-message"
+          role="alert"
+        >
           {{ error }}
         </p>
       </form>
 
       <ClassLabels
-        :key="schoolClass.id"
+        :key="schoolClass.id + '-' + labelCatalogVersion"
         :class-id="schoolClass.id"
         :labels="labels"
         :loading="labelsLoading"
@@ -136,9 +161,24 @@ function addRule() {
         @removed="emit('label-removed', $event)"
       />
 
+      <LabelDeleteControl
+        :key="schoolClass.id"
+        :control-id="'delete-label-' + schoolClass.id"
+        :disabled="
+          busy ||
+          !labelsReady ||
+          labelsLoading
+        "
+        @busy-change="emit('label-busy', $event)"
+        @deleted="onLabelDeleted"
+      />
+
       <h3>Regeln</h3>
 
-      <form class="form-stack" @submit.prevent="addRule">
+      <form
+        class="form-stack"
+        @submit.prevent="addRule"
+      >
         <label for="rule-class">
           Darf nicht am gleichen Tag wie:
         </label>
@@ -149,15 +189,16 @@ function addRule() {
           placeholder="Klasse auswählen"
           :disabled="busy"
           :options="availableClasses.map(klasse => ({
-    value: klasse.id,
-    label: klasse.name,
-  }))"
+            value: klasse.id,
+            label: klasse.name,
+          }))"
         />
 
         <button
           type="submit"
           :disabled="
-            busy || selectedRuleClassId === null
+            busy ||
+            selectedRuleClassId === null
           "
         >
           Regel hinzufügen
@@ -165,8 +206,13 @@ function addRule() {
       </form>
 
       <ul class="rule-list">
-        <li v-for="rule in classRules" :key="rule.id">
-          <span>{{ otherClassName(rule) }}</span>
+        <li
+          v-for="rule in classRules"
+          :key="rule.id"
+        >
+          <span>
+            {{ otherClassName(rule) }}
+          </span>
 
           <button
             type="button"
@@ -188,9 +234,8 @@ function addRule() {
       </button>
     </template>
 
-    <p v-else>Wähle eine Klasse aus.</p> 
+    <p v-else>
+      Wähle eine Klasse aus.
+    </p>
   </section>
 </template>
-
-
-
