@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import Footer from '@/components/Footer.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
+import PasswordStrength from '@/components/PasswordStrength.vue'
 
 import {
   ApiError,
@@ -27,6 +28,26 @@ async function handleRegister() {
 
   errorMessage.value = ''
   passwordConfirmError.value = ''
+
+  if (
+    Array.from(password.value).length < 8 ||
+    !password.value.trim()
+  ) {
+    errorMessage.value =
+      'Das Passwort benötigt mindestens 8 Zeichen ' +
+      'und darf nicht nur aus Leerzeichen bestehen.'
+    return
+  }
+
+  if (
+    new TextEncoder()
+      .encode(password.value)
+      .length > 72
+  ) {
+    errorMessage.value =
+      'Das Passwort darf höchstens 72 UTF-8-Bytes lang sein.'
+    return
+  }
 
   if (password.value !== passwordConfirm.value) {
     passwordConfirmError.value =
@@ -138,6 +159,8 @@ async function handleRegister() {
               required
               @input="passwordConfirmError = ''"
             />
+
+            <PasswordStrength :password="password" />
           </div>
 
           <div class="form-group">

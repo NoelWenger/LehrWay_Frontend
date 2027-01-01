@@ -5,7 +5,16 @@ import { useRoute, useRouter } from 'vue-router'
 import Footer from '@/components/Footer.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 
-import { currentUser } from '@/services/auth'
+import {
+  currentUser,
+  type SessionUser,
+} from '@/services/auth'
+
+import {
+  ApiError,
+  request,
+  json,
+} from '@/services/lehrway-api'
 
 const router = useRouter()
 const route = useRoute()
@@ -19,52 +28,60 @@ const showRegistrationSuccess = ref(
   route.query.registered === '1',
 )
 
-const API_URL = '/api'
+const showPasswordSuccess = ref(
+  route.query.passwordChanged === '1',
+)
 
-const handleLogin = async () => {
+async function handleLogin() {
   if (submitting.value) return
 
   errorMessage.value = ''
   showRegistrationSuccess.value = false
+  showPasswordSuccess.value = false
   submitting.value = true
 
   try {
-    const response = await fetch(
-      `${API_URL}/login`,
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Lehrway-Request': '1',
-        },
-        body: JSON.stringify({
-          email: email.value,
-          password: password.value,
-        }),
-      },
+    const data = await request<{
+      success: boolean
+      user?: SessionUser
+    }>(
+      '/login',
+      json('POST', {
+        email: email.value,
+        password: password.value,
+      }),
     )
 
-    const data = await response.json()
+    const user = data?.user
 
-    if (response.ok && data.success) {
-      currentUser.value = data.user
-      localStorage.removeItem('user')
-
-      await router.push('/home')
-    } else {
-      errorMessage.value =
-        data.message ||
-        'Login fehlgeschlagen. Bitte versuche es erneut.'
+    if (
+      !data?.success ||
+      !user ||
+      !Number.isSafeInteger(user.id) ||
+      user.id <= 0 ||
+      typeof user.username !== 'string' ||
+      typeof user.email !== 'string' ||
+      !['user', 'admin'].includes(user.rolle)
+    ) {
+      throw new ApiError(
+        502,
+        'Der Server hat keine gültige Anmeldebestätigung geliefert.',
+      )
     }
-  } catch (error) {
-    console.error(
-      'Fehler beim Anmelden:',
-      error,
-    )
 
-    errorMessage.value =
-      'Anmeldung nicht möglich. Bitte prüfe deine Verbindung und versuche es erneut.'
+    currentUser.value = user
+
+    try {
+      localStorage.removeItem('user')
+    } catch {
+      // Browserspeicher ist optional.
+    }
+
+    await router.push('/home')
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError
+      ? error.message
+      : 'Die Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut.'
   } finally {
     submitting.value = false
   }
@@ -86,12 +103,20 @@ const handleLogin = async () => {
         <h2>Login</h2>
 
         <p
+          v-if="showPasswordSuccess"
+          class="auth-feedback auth-feedback-success"
+          role="status"
+        >
+          Dein Passwort wurde geändert.
+          Bitte melde dich mit dem neuen Passwort an.
+        </p>
+
+        <p
           v-if="showRegistrationSuccess"
           class="auth-feedback auth-feedback-success"
           role="status"
         >
           Registrierung erfolgreich!
-          Du kannst dich jetzt anmelden.
         </p>
 
         <form

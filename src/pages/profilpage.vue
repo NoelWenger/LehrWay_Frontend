@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import Navbar from '@/components/Navbar.vue'
 import Footer from '@/components/Footer.vue'
+import PasswordChangeForm from '@/components/PasswordChangeForm.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
 import {
@@ -31,6 +32,8 @@ const username = ref('')
 const loading = ref(false)
 const saving = ref(false)
 const loggingOut = ref(false)
+const passwordSaving = ref(false)
+const passwordChanged = ref(false)
 
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -40,7 +43,8 @@ const busy = computed(
   () =>
     loading.value ||
     saving.value ||
-    loggingOut.value,
+    loggingOut.value ||
+    passwordSaving.value,
 )
 
 const changed = computed(
@@ -50,10 +54,9 @@ const changed = computed(
 )
 
 const roleLabel = computed(
-  () =>
-    profile.value?.rolle === 'admin'
-      ? 'Administrator'
-      : 'Benutzer',
+  () => profile.value?.rolle === 'admin'
+    ? 'Administrator'
+    : 'Benutzer',
 )
 
 const lastLogin = computed(() => {
@@ -61,9 +64,7 @@ const lastLogin = computed(() => {
     return 'Noch keine Anmeldung erfasst'
   }
 
-  const date = new Date(
-    profile.value.zuletzt_aktiv,
-  )
+  const date = new Date(profile.value.zuletzt_aktiv)
 
   if (!Number.isFinite(date.getTime())) {
     return 'Nicht verfügbar'
@@ -80,7 +81,8 @@ watch(
   id => {
     if (
       id !== accountId &&
-      !loggingOut.value
+      !loggingOut.value &&
+      !passwordChanged.value
     ) {
       profile.value = null
       successMessage.value = ''
@@ -159,10 +161,7 @@ async function saveProfile() {
   errorMessage.value = ''
   successMessage.value = ''
 
-  if (
-    !name ||
-    Array.from(name).length > 50
-  ) {
+  if (!name || Array.from(name).length > 50) {
     errorMessage.value =
       'Bitte einen Anzeigenamen mit 1 bis 50 Zeichen eingeben.'
     return
@@ -226,6 +225,33 @@ async function logout() {
     loggingOut.value = false
   }
 }
+
+async function finishPasswordChange() {
+  passwordChanged.value = true
+  currentUser.value = null
+
+  try {
+    localStorage.removeItem('user')
+  } catch {
+    // Browserspeicher ist optional.
+  }
+
+  await router.replace({
+    path: '/',
+    query: {
+      passwordChanged: '1',
+    },
+  })
+}
+
+onBeforeRouteLeave(() => {
+  if (
+    passwordSaving.value &&
+    !passwordChanged.value
+  ) {
+    return false
+  }
+})
 
 onMounted(loadProfile)
 </script>
@@ -374,6 +400,14 @@ onMounted(loadProfile)
           </p>
         </section>
       </template>
+
+      <PasswordChangeForm
+        v-if="profile"
+        :user-id="profile.id"
+        :disabled="busy"
+        @busy-change="passwordSaving = $event"
+        @changed="finishPasswordChange"
+      />
 
       <section
         class="panel profile-session"

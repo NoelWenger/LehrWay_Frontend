@@ -69,10 +69,14 @@ watch(
       :aria-controls="id"
       :aria-pressed="visible"
       :aria-label="
-        `${visibilityLabel} ${visible ? 'verbergen' : 'anzeigen'}`
+        `${visibilityLabel} ${
+          visible ? 'verbergen' : 'anzeigen'
+        }`
       "
       :title="
-        `${visibilityLabel} ${visible ? 'verbergen' : 'anzeigen'}`
+        `${visibilityLabel} ${
+          visible ? 'verbergen' : 'anzeigen'
+        }`
       "
       @pointerdown.prevent
       @click="visible = !visible"
@@ -114,6 +118,15 @@ watch(
   padding-right: 58px;
 }
 
+/* Zusätzliches Augensymbol von Microsoft Edge ausblenden. */
+.password-field input::-ms-reveal {
+  display: none;
+}
+
+.password-field input::-ms-clear {
+  display: none;
+}
+
 .password-field .password-toggle {
   position: absolute;
   top: 50%;
@@ -150,7 +163,6 @@ watch(
   outline: none;
 }
 
-/* Fokusmarkierung nur bei Tastaturbedienung. */
 .password-field button.password-toggle:focus-visible {
   outline: 2px solid var(--lw-accent, #205447);
   outline-offset: 1px;
