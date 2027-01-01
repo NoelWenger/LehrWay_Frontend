@@ -2199,3 +2199,324 @@ body:has(.class-drawer[open]) {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+@media (max-width: 1024px) {
+  .page-shell,
+  .page-main > *,
+  .log-main,
+  .users-panel {
+    min-width: 0;
+  }
+
+  .page-shell {
+    min-height: 100svh;
+  }
+
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+
+  .header-inner .site-nav {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+
+  .site-nav .nav-link {
+    min-height: 44px;
+  }
+
+  .page-home .page-main,
+  .page-course .page-main,
+  .page-shell.page-profile .page-main.profile-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-main > aside.panel .item-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .page-main > aside.panel .item-list li {
+    min-width: 0;
+    max-width: none;
+  }
+
+  .page-shell button,
+  .page-shell .picker-trigger,
+  .page-shell .picker-option,
+  .page-shell .year-navigation button,
+  .page-shell .room-controls button,
+  .page-shell .lesson-editor button,
+  .page-shell .course-plan tbody th > button,
+  .page-shell .schedule .refresh-schedule-button,
+  .page-shell .class-drawer .class-drawer-header .class-drawer-close,
+  .page-shell.page-home .schedule .school-day-control > button,
+  .confirm-dialog button {
+    min-height: 44px;
+  }
+
+  .page-shell .year-navigation button,
+  .page-shell .room-controls button,
+  .page-shell .class-drawer .class-drawer-header .class-drawer-close {
+    min-width: 44px;
+    width: 44px;
+  }
+
+  .page-shell .class-list .favorite-star,
+  .page-shell .class-list .favorite-star:hover,
+  .page-shell .class-list .favorite-star:active {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .page-shell .class-list .class-list-limit input {
+    min-height: 44px;
+  }
+
+  .page-shell input:not([type='color']),
+  .page-shell select,
+  .page-shell textarea {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+  }
+
+  .page-shell .color-swatch {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .table-wrapper,
+  .users-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+  }
+
+  .schedule .class-name-cell {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 140px;
+    min-width: 140px;
+    overflow-wrap: anywhere;
+    background: var(--lw-surface-soft);
+  }
+
+  .schedule .class-name-cell.selected {
+    background: var(--lw-accent-soft);
+  }
+
+  .schedule .table-labels .label-badge {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .page-shell fieldset {
+    min-width: 0;
+  }
+
+  .page-shell h2,
+  .page-shell h3,
+  .page-shell p {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 760px) {
+  .header-inner {
+    padding: 12px 16px;
+  }
+
+  .header-inner .site-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .site-nav .nav-link {
+    min-width: 0;
+    padding: 10px 8px;
+  }
+
+  .header-inner .user-menu {
+    min-width: 0;
+    max-width: calc(100% - 135px);
+  }
+
+  .page-intro {
+    padding: 24px 16px 18px;
+  }
+
+  .page-intro h1,
+  .users-heading h1 {
+    font-size: clamp(26px, 7vw, 36px);
+    overflow-wrap: anywhere;
+  }
+
+  .page-main,
+  .page-home .page-main,
+  .page-course .page-main {
+    padding: 8px 16px 32px;
+    gap: 16px;
+  }
+
+  .panel,
+  .page-main > aside.panel,
+  .page-users .users-panel {
+    padding: 18px;
+  }
+
+  .page-logs .log-main {
+    padding: 8px 16px 32px;
+  }
+
+  /* Auch seitenspezifische Formularregeln berücksichtigen. */
+  .page-shell input:not([type='color']),
+  .page-shell select,
+  .page-shell textarea,
+  .page-shell .lesson-editor input,
+  .page-shell .lesson-editor select,
+  .page-shell .class-list .class-list-toolbar .class-list-limit input,
+  .page-shell.page-logs .log-filters .filter-field input,
+  .page-shell.page-logs .log-filters .filter-field select {
+    font-size: 16px;
+  }
+
+  .page-shell .class-list-toolbar,
+  .page-shell .profile-heading,
+  .page-shell .log-meta,
+  .page-shell .custom-color {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .page-shell .profile-heading > div,
+  .page-shell .profile-session > div,
+  .page-shell .log-meta > *,
+  .page-shell .log-comparison > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .page-shell .mode-switch {
+    flex-wrap: wrap;
+  }
+
+  .page-shell .mode-switch button {
+    flex: 1 1 120px;
+  }
+
+  .page-shell .rule-list li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .class-drawer .class-drawer-header {
+    padding: 18px 20px;
+  }
+
+  .class-drawer .class-drawer-body {
+    padding: 20px 20px max(28px, env(safe-area-inset-bottom));
+  }
+
+  .site-footer {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 480px) {
+  .page-main,
+  .page-home .page-main,
+  .page-course .page-main {
+    padding-inline: 12px;
+  }
+
+  .page-intro,
+  .page-logs .log-main {
+    padding-inline: 12px;
+  }
+
+  .panel,
+  .page-main > aside.panel,
+  .page-users .users-panel {
+    padding: 16px;
+  }
+
+  .page-auth .page-main {
+    align-items: flex-start;
+    padding: 24px 12px 32px;
+  }
+
+  .auth-card {
+    min-width: 0;
+    padding: 28px 20px;
+  }
+
+  .auth-card::before {
+    left: 20px;
+  }
+
+  .auth-card h2 {
+    font-size: 26px;
+  }
+
+  .page-shell .auth-card p {
+    overflow-wrap: anywhere;
+  }
+
+  .schedule .class-name-cell {
+    width: 114px;
+    min-width: 114px;
+  }
+
+  .course-plan tbody th {
+    width: 140px;
+    min-width: 140px;
+  }
+
+  .course-plan .module-heading,
+  .course-plan .module-form,
+  .course-plan .inline-module-form {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .page-shell .profile-actions,
+  .page-shell .filter-actions,
+  .confirm-dialog .confirm-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-shell .profile-actions button,
+  .page-shell .profile-logout-button,
+  .page-shell .filter-actions button {
+    width: 100%;
+  }
+
+  .confirm-dialog .confirm-content {
+    padding: 24px 20px;
+  }
+
+  .confirm-dialog .confirm-actions {
+    padding: 16px 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .page-main > aside.panel .item-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
