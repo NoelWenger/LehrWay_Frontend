@@ -5,6 +5,12 @@ import { useRouter } from 'vue-router'
 import Footer from '@/components/Footer.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 
+import {
+  ApiError,
+  request,
+  json,
+} from '@/services/lehrway-api'
+
 const router = useRouter()
 
 const username = ref('')
@@ -16,9 +22,7 @@ const submitting = ref(false)
 const errorMessage = ref('')
 const passwordConfirmError = ref('')
 
-const API_URL = '/api'
-
-const handleRegister = async () => {
+async function handleRegister() {
   if (submitting.value) return
 
   errorMessage.value = ''
@@ -27,52 +31,41 @@ const handleRegister = async () => {
   if (password.value !== passwordConfirm.value) {
     passwordConfirmError.value =
       'Die Passwörter stimmen nicht überein.'
-
     return
   }
 
   submitting.value = true
 
   try {
-    const response = await fetch(
-      `${API_URL}/register`,
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Lehrway-Request': '1',
-        },
-        body: JSON.stringify({
-          username: username.value.trim(),
-          email: email.value,
-          password: password.value,
-        }),
-      },
+    const data = await request<{
+      success: boolean
+    }>(
+      '/register',
+      json('POST', {
+        username: username.value.trim(),
+        email: email.value,
+        password: password.value,
+      }),
     )
 
-    const data = await response.json()
-
-    if (response.ok && data.success) {
-      await router.push({
-        path: '/',
-        query: {
-          registered: '1',
-        },
-      })
-    } else {
-      errorMessage.value =
-        data.message ||
-        'Registrierung fehlgeschlagen. Bitte versuche es erneut.'
+    if (!data?.success) {
+      throw new ApiError(
+        502,
+        'Der Server hat keine gültige Registrierungsbestätigung geliefert. ' +
+        'Prüfe vor einem erneuten Versuch, ob das Konto bereits erstellt wurde.',
+      )
     }
-  } catch (error) {
-    console.error(
-      'Fehler bei der Registrierung:',
-      error,
-    )
 
-    errorMessage.value =
-      'Registrierung nicht möglich. Bitte prüfe deine Verbindung und versuche es erneut.'
+    await router.push({
+      path: '/',
+      query: {
+        registered: '1',
+      },
+    })
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError
+      ? error.message
+      : 'Die Registrierung konnte nicht abgeschlossen werden. Bitte versuche es erneut.'
   } finally {
     submitting.value = false
   }
