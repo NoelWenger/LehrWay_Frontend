@@ -74,6 +74,7 @@ watch(
       :title="
         `${visibilityLabel} ${visible ? 'verbergen' : 'anzeigen'}`
       "
+      @pointerdown.prevent
       @click="visible = !visible"
     >
       <svg
@@ -129,7 +130,7 @@ watch(
   margin: 0;
   padding: 10px;
 
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--lw-accent, #205447);
@@ -138,11 +139,19 @@ watch(
   cursor: pointer;
 }
 
-.password-field .password-toggle:hover:not(:disabled) {
-  background: var(--lw-surface-soft, #edf3ed);
+.password-field button.password-toggle,
+.password-field button.password-toggle:hover:not(:disabled),
+.password-field button.password-toggle:focus,
+.password-field button.password-toggle:active {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
 }
 
-.password-field .password-toggle:focus-visible {
+/* Fokusmarkierung nur bei Tastaturbedienung. */
+.password-field button.password-toggle:focus-visible {
   outline: 2px solid var(--lw-accent, #205447);
   outline-offset: 1px;
 }
