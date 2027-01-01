@@ -1,31 +1,22 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+
 import Footer from '@/components/Footer.vue'
+import PasswordInput from '@/components/PasswordInput.vue'
 
 const router = useRouter()
 
 const username = ref('')
 const email = ref('')
-
 const password = ref('')
-
 const passwordConfirm = ref('')
-
 
 const submitting = ref(false)
 const errorMessage = ref('')
-
 const passwordConfirmError = ref('')
 
-
-
 const API_URL = '/api'
-
-
-
-
-
 
 const handleRegister = async () => {
   if (submitting.value) return
@@ -36,25 +27,29 @@ const handleRegister = async () => {
   if (password.value !== passwordConfirm.value) {
     passwordConfirmError.value =
       'Die Passwörter stimmen nicht überein.'
+
     return
   }
 
   submitting.value = true
 
   try {
-    const response = await fetch(`${API_URL}/register`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Lehrway-Request': '1',
+    const response = await fetch(
+      `${API_URL}/register`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Lehrway-Request': '1',
+        },
+        body: JSON.stringify({
+          username: username.value.trim(),
+          email: email.value,
+          password: password.value,
+        }),
       },
-      body: JSON.stringify({
-        username: username.value.trim(),
-        email: email.value,
-        password: password.value,
-      }),
-    })
+    )
 
     const data = await response.json()
 
@@ -99,12 +94,14 @@ const handleRegister = async () => {
         <h2>Registrierung</h2>
 
         <form
-          @submit.prevent="handleRegister"
           :aria-busy="submitting"
+          @submit.prevent="handleRegister"
           @input="errorMessage = ''"
         >
           <div class="form-group">
-            <label for="register-username">Anzeigename</label>
+            <label for="register-username">
+              Anzeigename
+            </label>
 
             <input
               id="register-username"
@@ -115,7 +112,7 @@ const handleRegister = async () => {
               maxlength="50"
               :disabled="submitting"
               required
-            />
+            >
           </div>
 
           <div class="form-group">
@@ -131,7 +128,7 @@ const handleRegister = async () => {
               placeholder="example@examplemail.ch"
               :disabled="submitting"
               required
-            />
+            >
           </div>
 
           <div class="form-group">
@@ -139,15 +136,14 @@ const handleRegister = async () => {
               Passwort:
             </label>
 
-            <input
+            <PasswordInput
               id="register-password"
               v-model="password"
-              type="password"
               autocomplete="new-password"
-              placeholder="passwort"
+              placeholder="Passwort"
               :disabled="submitting"
-              @input="passwordConfirmError = ''"
               required
+              @input="passwordConfirmError = ''"
             />
           </div>
 
@@ -156,12 +152,12 @@ const handleRegister = async () => {
               Passwort wiederholen:
             </label>
 
-            <input
+            <PasswordInput
               id="register-password-confirm"
               v-model="passwordConfirm"
-              type="password"
               autocomplete="new-password"
-              placeholder="passwort wiederholen"
+              placeholder="Passwort wiederholen"
+              visibility-label="Passwortwiederholung"
               :disabled="submitting"
               :aria-invalid="
                 passwordConfirmError
@@ -173,8 +169,8 @@ const handleRegister = async () => {
                   ? 'password-confirm-error'
                   : undefined
               "
-              @input="passwordConfirmError = ''"
               required
+              @input="passwordConfirmError = ''"
             />
 
             <p

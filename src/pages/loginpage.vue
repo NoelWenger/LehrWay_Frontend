@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { useRoute, useRouter } from 'vue-router'
 import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
 import Footer from '@/components/Footer.vue'
+import PasswordInput from '@/components/PasswordInput.vue'
+
 import { currentUser } from '@/services/auth'
 
 const router = useRouter()
@@ -16,31 +19,31 @@ const showRegistrationSuccess = ref(
   route.query.registered === '1',
 )
 
-
 const API_URL = '/api'
-//const API_URL = '/api'*/*const API_URL = '/api'
+
 const handleLogin = async () => {
   if (submitting.value) return
-
 
   errorMessage.value = ''
   showRegistrationSuccess.value = false
   submitting.value = true
 
   try {
-
-    const response = await fetch(`${API_URL}/login`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Lehrway-Request': '1',
+    const response = await fetch(
+      `${API_URL}/login`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Lehrway-Request': '1',
+        },
+        body: JSON.stringify({
+          email: email.value,
+          password: password.value,
+        }),
       },
-      body: JSON.stringify({
-        email: email.value,
-        password: password.value,
-      }),
-    })
+    )
 
     const data = await response.json()
 
@@ -55,7 +58,10 @@ const handleLogin = async () => {
         'Login fehlgeschlagen. Bitte versuche es erneut.'
     }
   } catch (error) {
-    console.error('Fehler beim Anmelden:', error)
+    console.error(
+      'Fehler beim Anmelden:',
+      error,
+    )
 
     errorMessage.value =
       'Anmeldung nicht möglich. Bitte prüfe deine Verbindung und versuche es erneut.'
@@ -89,8 +95,8 @@ const handleLogin = async () => {
         </p>
 
         <form
-          @submit.prevent="handleLogin"
           :aria-busy="submitting"
+          @submit.prevent="handleLogin"
           @input="errorMessage = ''"
         >
           <div class="form-group">
@@ -106,7 +112,7 @@ const handleLogin = async () => {
               placeholder="example@examplemail.ch"
               :disabled="submitting"
               required
-            />
+            >
           </div>
 
           <div class="form-group">
@@ -114,12 +120,11 @@ const handleLogin = async () => {
               Passwort:
             </label>
 
-            <input
+            <PasswordInput
               id="login-password"
               v-model="password"
-              type="password"
               autocomplete="current-password"
-              placeholder="passwort"
+              placeholder="Passwort"
               :disabled="submitting"
               required
             />
