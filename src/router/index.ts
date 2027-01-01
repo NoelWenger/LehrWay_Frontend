@@ -1,4 +1,7 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+} from 'vue-router'
 
 import loginpage from '@/pages/loginpage.vue'
 import registerpage from '@/pages/registerpage.vue'
@@ -6,13 +9,21 @@ import homepage from '@/pages/homepage.vue'
 import lehrgangpage from '@/pages/lehrgangpage.vue'
 import logpage from '@/pages/logpage.vue'
 import benutzerpage from '@/pages/benutzerpage.vue'
+import profilpage from '@/pages/profilpage.vue'
 
 import { loadCurrentUser } from '@/services/auth'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory(
+    import.meta.env.BASE_URL,
+  ),
 
   routes: [
+    {
+      path: '/profil',
+      name: 'profil',
+      component: profilpage,
+    },
     {
       path: '/',
       name: 'login',
@@ -49,8 +60,11 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(async (to) => {
-  if (to.path === '/' || to.path === '/register') {
+router.beforeEach(async to => {
+  if (
+    to.path === '/' ||
+    to.path === '/register'
+  ) {
     return
   }
 
@@ -65,7 +79,10 @@ router.beforeEach(async (to) => {
     }
   }
 
-  if (to.meta.admin && user.rolle !== 'admin') {
+  if (
+    to.meta.admin &&
+    user.rolle !== 'admin'
+  ) {
     return {
       path: '/home',
     }
