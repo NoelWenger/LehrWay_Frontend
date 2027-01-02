@@ -1,13 +1,46 @@
 <!DOCTYPE html>
-<html lang="">
-  <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LehrWay</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="/favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LehrWay</title>
+
+  <script>
+    (() => {
+      let mode = 'system'
+
+      try {
+        const cached = JSON.parse(
+          localStorage.getItem('lehrway.appearance') || 'null',
+        )
+
+        if (
+          cached &&
+          Number.isSafeInteger(cached.userId) &&
+          cached.userId > 0 &&
+          ['system', 'light', 'dark'].includes(cached.mode)
+        ) {
+          mode = cached.mode
+        }
+      } catch {}
+
+      const dark =
+        mode === 'dark' ||
+        (
+          mode === 'system' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches
+        )
+
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+    })()
+  </script>
+</head>
+
+<body>
+<div id="app"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>

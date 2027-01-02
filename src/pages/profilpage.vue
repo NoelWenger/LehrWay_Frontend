@@ -5,6 +5,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import Navbar from '@/components/Navbar.vue'
 import Footer from '@/components/Footer.vue'
 import PasswordChangeForm from '@/components/PasswordChangeForm.vue'
+import ThemeSettings from '@/components/ThemeSettings.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
 import {
@@ -400,6 +401,12 @@ onMounted(loadProfile)
           </p>
         </section>
       </template>
+
+      <ThemeSettings
+        v-if="profile"
+        :user-id="profile.id"
+        :disabled="busy"
+      />
 
       <PasswordChangeForm
         v-if="profile"

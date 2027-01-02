@@ -2520,3 +2520,439 @@ body:has(.class-drawer[open]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.theme-settings {
+  grid-column: 1 / -1;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-options legend {
+  margin-bottom: 12px;
+  color: var(--lw-text);
+  font-weight: 600;
+}
+
+.theme-settings .theme-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--lw-line);
+  border-radius: 12px;
+  background: var(--lw-surface);
+  cursor: pointer;
+}
+
+.theme-settings .theme-option:has(input:checked) {
+  border-color: var(--lw-accent);
+  background: var(--lw-accent-soft);
+}
+
+.theme-settings .theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--lw-accent);
+  outline-offset: 3px;
+}
+
+.theme-settings .theme-option input[type='radio'] {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--lw-accent);
+}
+
+.theme-option > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.theme-option strong {
+  display: block;
+  color: var(--lw-text);
+  font-size: 14px;
+}
+
+.theme-option small {
+  display: block;
+  margin-top: 5px;
+  color: var(--lw-muted);
+  font-size: 12px;
+}
+
+.theme-options:disabled .theme-option {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.theme-success {
+  color: var(--lw-accent);
+}
+
+.theme-error {
+  margin-top: 12px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --lw-bg: #111916;
+  --lw-surface: #1b2721;
+  --lw-surface-soft: #24342c;
+  --lw-text: #edf3ee;
+  --lw-muted: #b1c0b6;
+  --lw-line: #405348;
+  --lw-accent: #9cd4b0;
+  --lw-accent-hover: #b9e4c7;
+  --lw-accent-soft: #294536;
+  --lw-danger: #ffafa5;
+  --lw-danger-soft: #412925;
+  --lw-danger-line: #85534d;
+  --lw-warning: #f3d684;
+  --lw-warning-soft: #433b24;
+  --lw-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+
+  scrollbar-color: var(--lw-line) var(--lw-bg);
+}
+
+:root[data-theme='dark'] ::selection {
+  background: #47785b;
+  color: #fff;
+}
+
+:root[data-theme='dark'] :focus-visible {
+  outline-color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] .site-header,
+:root[data-theme='dark'] .auth-card,
+:root[data-theme='dark'] .page-shell .users-panel,
+:root[data-theme='dark'] .table-wrapper,
+:root[data-theme='dark'] .picker-panel,
+:root[data-theme='dark'] .color-picker {
+  background: var(--lw-surface);
+  border-color: var(--lw-line);
+}
+
+:root[data-theme='dark'] .page-shell button,
+:root[data-theme='dark'] .confirm-dialog button,
+:root[data-theme='dark'] .app-error-actions button {
+  background: var(--lw-surface);
+  border-color: var(--lw-line);
+  color: var(--lw-text);
+}
+
+:root[data-theme='dark'] .page-shell button:hover:not(:disabled),
+:root[data-theme='dark'] .confirm-dialog button:hover {
+  background: var(--lw-surface-soft);
+  border-color: var(--lw-muted);
+}
+
+:root[data-theme='dark'] .page-shell input:not([type='color']),
+:root[data-theme='dark'] .page-shell select,
+:root[data-theme='dark'] .page-shell textarea {
+  background: var(--lw-surface);
+  border-color: var(--lw-line);
+  color: var(--lw-text);
+}
+
+:root[data-theme='dark'] .page-shell input::placeholder,
+:root[data-theme='dark'] .page-shell textarea::placeholder {
+  color: #98aa9e;
+}
+
+:root[data-theme='dark'] .page-shell label,
+:root[data-theme='dark'] .page-logs .filter-field label {
+  color: var(--lw-muted);
+}
+
+:root[data-theme='dark'] .page-shell input:not([type='color']):focus,
+:root[data-theme='dark'] .page-shell select:focus,
+:root[data-theme='dark'] .page-shell textarea:focus {
+  border-color: var(--lw-accent);
+  box-shadow: 0 0 0 3px rgb(156 212 176 / 18%);
+}
+
+:root[data-theme='dark'] .page-shell .primary-button,
+:root[data-theme='dark'] .page-auth .auth-card form > button,
+:root[data-theme='dark'] .confirm-dialog .confirm-accept {
+  background: var(--lw-accent);
+  border-color: var(--lw-accent);
+  color: #11291b;
+}
+
+:root[data-theme='dark'] .page-shell .primary-button:hover:not(:disabled),
+:root[data-theme='dark'] .page-auth .auth-card form > button:hover:not(:disabled),
+:root[data-theme='dark'] .confirm-dialog .confirm-accept:hover {
+  background: var(--lw-accent-hover);
+  border-color: var(--lw-accent-hover);
+  color: #11291b;
+}
+
+:root[data-theme='dark'] .page-shell .danger-button,
+:root[data-theme='dark'] .page-shell .profile-logout-button,
+:root[data-theme='dark'] .page-home .year-controls .year-controls-reset {
+  color: var(--lw-danger);
+  border-color: var(--lw-danger-line);
+}
+
+:root[data-theme='dark'] .page-shell .danger-button:hover:not(:disabled),
+:root[data-theme='dark'] .page-shell .profile-logout-button:hover:not(:disabled),
+:root[data-theme='dark'] .page-home .year-controls .year-controls-reset:hover:not(:disabled) {
+  background: var(--lw-danger-soft);
+}
+
+:root[data-theme='dark'] .page-shell .list-button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--lw-muted);
+}
+
+:root[data-theme='dark'] .page-shell .list-button.selected,
+:root[data-theme='dark'] .picker .picker-option[aria-pressed='true'],
+:root[data-theme='dark'] .picker .picker-option:hover {
+  background: var(--lw-accent-soft);
+  color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] .nav-link,
+:root[data-theme='dark'] .room-controls,
+:root[data-theme='dark'] .schedule .refresh-status,
+:root[data-theme='dark'] .log-meta,
+:root[data-theme='dark'] .filter-note {
+  color: var(--lw-muted);
+}
+
+:root[data-theme='dark'] .nav-link:hover {
+  background: var(--lw-surface-soft);
+  color: var(--lw-text);
+}
+
+:root[data-theme='dark'] .profile-avatar,
+:root[data-theme='dark'] .user-avatar,
+:root[data-theme='dark'] .profile-role,
+:root[data-theme='dark'] .profile-success,
+:root[data-theme='dark'] .users-success {
+  background: var(--lw-accent-soft);
+  color: var(--lw-accent);
+  border-color: var(--lw-line);
+}
+
+:root[data-theme='dark'] .mode-switch,
+:root[data-theme='dark'] .log-filters,
+:root[data-theme='dark'] .log-comparison > div,
+:root[data-theme='dark'] .new-module-row > td,
+:root[data-theme='dark'] .lesson-editor,
+:root[data-theme='dark'] .range-editor,
+:root[data-theme='dark'] .existing-color-editor,
+:root[data-theme='dark'] .rule-list li {
+  background: var(--lw-surface-soft);
+  border-color: var(--lw-line);
+}
+
+:root[data-theme='dark'] .mode-switch button.active {
+  background: var(--lw-surface);
+  color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] th,
+:root[data-theme='dark'] td {
+  border-color: var(--lw-line);
+}
+
+:root[data-theme='dark'] thead th,
+:root[data-theme='dark'] tfoot th,
+:root[data-theme='dark'] tfoot td,
+:root[data-theme='dark'] tbody th,
+:root[data-theme='dark'] .course-plan thead tr:nth-child(2) th {
+  background: var(--lw-surface-soft);
+  color: var(--lw-text);
+}
+
+:root[data-theme='dark'] .course-plan thead tr:first-child > th:not(:first-child) {
+  background: var(--lw-accent-soft);
+  color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] tbody tr:hover > td {
+  background: var(--lw-surface-soft);
+}
+
+:root[data-theme='dark'] .class-name-cell.selected,
+:root[data-theme='dark'] .selected-class-cell {
+  background: var(--lw-accent-soft);
+}
+
+:root[data-theme='dark'] .page-shell .school-day-button {
+  background: var(--lw-surface-soft);
+  color: var(--lw-muted);
+  border-color: var(--lw-line);
+}
+
+:root[data-theme='dark'] .page-shell .school-day-button.active,
+:root[data-theme='dark'] .page-shell .lesson-button,
+:root[data-theme='dark'] .page-shell .quarter-button.selected,
+:root[data-theme='dark'] .page-shell .school-day-button.active:hover:not(:disabled),
+:root[data-theme='dark'] .page-shell .lesson-button:hover:not(:disabled),
+:root[data-theme='dark'] .page-shell .quarter-button.selected:hover:not(:disabled) {
+  background: var(--lw-accent-soft);
+  color: var(--lw-accent);
+  border-color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] .schedule .school-day-control > .school-day-direct {
+  background: var(--lw-surface-soft);
+  color: var(--lw-text);
+  border-color: var(--lw-line);
+}
+
+:root[data-theme='dark'] .schedule .school-day-control > .school-day-direct:hover:not(:disabled) {
+  background: var(--lw-line);
+}
+
+:root[data-theme='dark'] .schedule .school-day-button.has-potential-conflict,
+:root[data-theme='dark'] .schedule .school-day-button.has-potential-conflict:hover:not(:disabled) {
+  background: var(--lw-warning-soft);
+  color: var(--lw-warning);
+  border-color: var(--lw-warning);
+}
+
+:root[data-theme='dark'] .schedule .school-day-button.active.has-active-conflict,
+:root[data-theme='dark'] .schedule .school-day-button.active.has-active-conflict:hover:not(:disabled) {
+  background: var(--lw-danger-soft);
+  color: var(--lw-danger);
+  border-color: var(--lw-danger-line);
+}
+
+:root[data-theme='dark'] .page-shell .quarter-button {
+  border-color: var(--lw-line);
+  color: var(--lw-muted);
+}
+
+:root[data-theme='dark'] .lesson-button small,
+:root[data-theme='dark'] .field-range,
+:root[data-theme='dark'] .range-preview {
+  color: var(--lw-muted);
+}
+
+:root[data-theme='dark'] .course-plan td.drop-valid {
+  background: var(--lw-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--lw-accent);
+}
+
+:root[data-theme='dark'] .course-plan td.drop-invalid {
+  background: var(--lw-danger-soft);
+  box-shadow: inset 0 0 0 2px var(--lw-danger);
+}
+
+:root[data-theme='dark'] .schedule .conflict-hint,
+:root[data-theme='dark'] .page-auth .auth-card .auth-feedback-error {
+  color: var(--lw-danger);
+}
+
+:root[data-theme='dark'] .conflict-explanation {
+  background: var(--lw-surface-soft);
+  border-color: var(--lw-line);
+  color: var(--lw-text);
+}
+
+:root[data-theme='dark'] .log-entry,
+:root[data-theme='dark'] .schedule .schedule-refresh,
+:root[data-theme='dark'] .profile-details > div,
+:root[data-theme='dark'] .confirm-icon {
+  border-color: var(--lw-line);
+}
+
+:root[data-theme='dark'] .log-entry summary,
+:root[data-theme='dark'] .log-meta strong {
+  color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] .status-message.error,
+:root[data-theme='dark'] .status-message.error-message,
+:root[data-theme='dark'] .password-change-error,
+:root[data-theme='dark'] .profile-logout-error,
+:root[data-theme='dark'] .app-error-notice {
+  background: var(--lw-danger-soft);
+  border-color: var(--lw-danger-line);
+  color: var(--lw-danger);
+}
+
+:root[data-theme='dark'] .confirm-dialog .confirm-cancel:hover {
+  background: var(--lw-surface-soft);
+}
+
+:root[data-theme='dark'] .confirm-dialog.is-danger .confirm-accept,
+:root[data-theme='dark'] .confirm-dialog.is-danger .confirm-accept:hover {
+  background: var(--lw-danger);
+  border-color: var(--lw-danger);
+  color: #301713;
+}
+
+:root[data-theme='dark'] #confirm-dialog-message .confirm-dialog-context {
+  color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] #confirm-dialog-message .confirm-dialog-question {
+  color: var(--lw-text);
+  border-color: var(--lw-line);
+}
+
+/* Individuelle Label- und Farbfeldfarben bleiben erhalten. */
+:root[data-theme='dark'] .label-badge button,
+:root[data-theme='dark'] .label-badge button:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+}
+
+:root[data-theme='dark'] .page-shell .class-list .favorite-star,
+:root[data-theme='dark'] .page-shell .class-list .favorite-star:hover,
+:root[data-theme='dark'] .page-shell .class-list .favorite-star:active,
+:root[data-theme='dark'] .password-field button.password-toggle,
+:root[data-theme='dark'] .password-field button.password-toggle:hover:not(:disabled) {
+  background: transparent;
+  border: 0;
+  color: var(--lw-accent);
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .password-strength {
+  --strength-color: var(--lw-danger);
+}
+
+:root[data-theme='dark'] .password-strength.strength-2 {
+  --strength-color: var(--lw-warning);
+}
+
+:root[data-theme='dark'] .password-strength.strength-3,
+:root[data-theme='dark'] .password-strength.strength-4 {
+  --strength-color: var(--lw-accent);
+}
+
+:root[data-theme='dark'] .strength-bars span:not(.filled) {
+  background: var(--lw-line);
+}
+
+:root[data-theme='dark'] .site-footer {
+  background: #0d1511;
+  color: var(--lw-muted);
+}
+
+@media (max-width: 760px) {
+  .theme-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

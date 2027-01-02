@@ -5,6 +5,9 @@ import App from './App.vue'
 import router from './router'
 
 import { reportAppError } from './services/app-errors'
+import { initializeTheme } from './services/theme'
+
+initializeTheme()
 
 const app = createApp(App)
 
