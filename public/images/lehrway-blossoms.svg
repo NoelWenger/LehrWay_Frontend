@@ -1,0 +1,32 @@
+<svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 360 180"
+        fill="none"
+        stroke="#000"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+>
+    <defs>
+        <g id="bloom">
+            <path d="M0 44C-17 55-40 43-42 26C-63 17-64-9-45-22C-47-45-19-60 0-43C18-62 45-47 45-26C65-18 66 9 48 22C46 43 22 55 0 44Z"/>
+            <path d="M-45-22C-29-30-7-22 0-3C5-26 24-33 45-26M-42 26C-42 9-22-3-4 1M48 22C33 13 20 15 9 27M0 44C-6 29-4 13 8 4"/>
+            <path d="M-4 1C8-9 22-1 20 12C18 25 1 28-8 17C-15 8-12 4-4 1ZM-6 9C2 1 13 8 9 15C5 21-3 19-6 13"/>
+        </g>
+    </defs>
+
+    <use
+            href="#bloom"
+            transform="translate(52 42) scale(.45) rotate(-18)"
+    />
+
+    <use
+            href="#bloom"
+            transform="translate(228 123) scale(.55) rotate(15)"
+    />
+
+    <use
+            href="#bloom"
+            transform="translate(338 38) scale(.32) rotate(-12)"
+    />
+</svg>

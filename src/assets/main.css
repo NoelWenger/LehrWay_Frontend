@@ -2910,7 +2910,6 @@ body:has(.class-drawer[open]) {
   border-color: var(--lw-line);
 }
 
-/* Individuelle Label- und Farbfeldfarben bleiben erhalten. */
 :root[data-theme='dark'] .label-badge button,
 :root[data-theme='dark'] .label-badge button:hover:not(:disabled) {
   background: transparent;
@@ -2954,5 +2953,246 @@ body:has(.class-drawer[open]) {
 @media (max-width: 760px) {
   .theme-options {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+:root {
+  --lw-botanical-ink: #2e604b;
+  --lw-botanical-opacity: 0.14;
+  --lw-botanical-header-opacity: 0.075;
+}
+
+:root[data-theme='dark'] {
+  --lw-botanical-ink: #a2ceb2;
+  --lw-botanical-opacity: 0.11;
+  --lw-botanical-header-opacity: 0.065;
+}
+
+.page-shell:not(.class-drawer-layout) {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-shell:not(.class-drawer-layout)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background: var(--lw-botanical-ink);
+  opacity: var(--lw-botanical-opacity);
+
+  -webkit-mask-image: url('/images/lehrway-botanical.svg');
+  mask-image: url('/images/lehrway-botanical.svg');
+
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  -webkit-mask-size: clamp(420px, 55vw, 760px) auto;
+  mask-size: clamp(420px, 55vw, 760px) auto;
+
+  -webkit-mask-position: right -60px top -12px;
+  mask-position: right -60px top -12px;
+}
+
+.site-header {
+  isolation: isolate;
+}
+
+.site-header::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 12%;
+  bottom: 0;
+  z-index: -1;
+
+  width: min(38%, 400px);
+  pointer-events: none;
+
+  background: var(--lw-botanical-ink);
+  opacity: var(--lw-botanical-header-opacity);
+
+  -webkit-mask-image: url('/images/lehrway-botanical.svg');
+  mask-image: url('/images/lehrway-botanical.svg');
+
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  -webkit-mask-size: 300px auto;
+  mask-size: 300px auto;
+
+  -webkit-mask-position: right center;
+  mask-position: right center;
+}
+
+
+.page-profile .page-intro {
+  max-width: 1160px;
+}
+
+@media (min-width: 1025px) {
+  .header-inner {
+    min-height: 74px;
+    padding-block: 12px;
+    gap: 32px;
+  }
+
+  .page-main {
+    padding-bottom: 40px;
+    gap: 20px;
+  }
+
+  .page-main > .panel {
+    padding: 22px;
+  }
+}
+
+@media (min-width: 761px) {
+  .page-intro {
+    padding-top: 32px;
+    padding-bottom: 18px;
+  }
+
+  .page-logs .page-intro {
+    max-width: 1120px;
+    padding-inline: 24px;
+  }
+}
+
+.page-profile .profile-main .profile-heading {
+  margin-bottom: 18px;
+}
+
+.page-profile .profile-main .profile-details {
+  margin-block: 16px;
+}
+
+.page-profile .profile-main .profile-details > div {
+  padding-block: 12px;
+}
+
+.page-profile .profile-main .profile-details > div:first-child {
+  padding-top: 0;
+}
+
+@media (max-width: 760px) {
+  .page-shell:not(.class-drawer-layout)::before {
+    -webkit-mask-size: 440px auto;
+    mask-size: 440px auto;
+
+    -webkit-mask-position: right -170px top 24px;
+    mask-position: right -170px top 24px;
+
+    opacity: 0.08;
+  }
+
+  .site-header::after {
+    display: none;
+  }
+
+  .page-intro {
+    padding-top: 20px;
+    padding-bottom: 14px;
+  }
+}
+
+@media print {
+  .page-shell:not(.class-drawer-layout)::before,
+  .site-header::after {
+    display: none;
+  }
+}
+
+:root {
+  --lw-botanical-left-opacity: 0.10;
+  --lw-botanical-header-opacity: 0.10;
+}
+
+:root[data-theme='dark'] {
+  --lw-botanical-left-opacity: 0.085;
+  --lw-botanical-header-opacity: 0.085;
+}
+
+.page-shell:not(.class-drawer-layout)::before {
+  -webkit-mask-position: right -60px top -12px;
+  mask-position: right -60px top -12px;
+}
+
+.page-shell:not(.class-drawer-layout)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background: var(--lw-botanical-ink);
+  opacity: var(--lw-botanical-left-opacity);
+  transform: scaleX(-1);
+
+  -webkit-mask-image: url('/images/lehrway-botanical.svg');
+  mask-image: url('/images/lehrway-botanical.svg');
+
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  -webkit-mask-size: clamp(380px, 44vw, 620px) auto;
+  mask-size: clamp(380px, 44vw, 620px) auto;
+
+  -webkit-mask-position: right -175px top 340px;
+  mask-position: right -175px top 340px;
+}
+
+.site-header::after {
+  display: block;
+  inset: 0;
+  width: auto;
+
+  opacity: var(--lw-botanical-header-opacity);
+
+  -webkit-mask-image: url('/images/lehrway-blossoms.svg');
+  mask-image: url('/images/lehrway-blossoms.svg');
+
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+
+  -webkit-mask-size: 360px 180px;
+  mask-size: 360px 180px;
+
+  -webkit-mask-position: left top;
+  mask-position: left top;
+}
+
+@media (max-width: 760px) {
+  .page-shell:not(.class-drawer-layout)::before {
+    -webkit-mask-position: right -150px top 30px;
+    mask-position: right -150px top 30px;
+  }
+
+  .page-shell:not(.class-drawer-layout)::after {
+    -webkit-mask-size: 360px auto;
+    mask-size: 360px auto;
+
+    -webkit-mask-position: right -165px top 500px;
+    mask-position: right -165px top 500px;
+
+    opacity: 0.055;
+  }
+
+  .site-header::after {
+    display: block;
+
+    -webkit-mask-size: 280px 140px;
+    mask-size: 280px 140px;
+
+    opacity: 0.065;
+  }
+}
+
+@media print {
+  .page-shell:not(.class-drawer-layout)::before,
+  .page-shell:not(.class-drawer-layout)::after,
+  .site-header::after {
+    display: none;
   }
 }
